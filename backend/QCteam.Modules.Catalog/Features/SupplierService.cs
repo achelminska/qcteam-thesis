@@ -38,12 +38,19 @@ public class SupplierService : ISupplierService
         return ToResponse(supplier);
     }
 
-    public async Task<Result<List<SupplierResponse>>> ListAsync(CancellationToken ct)
+    public async Task<Result<List<SupplierResponse>>> ListAsync(string? search, CancellationToken ct)
     {
-        var suppliers = await _db.Set<Supplier>()
-        .AsNoTracking()
-        .OrderBy(s => s.Name)
-        .ToListAsync(ct);
+        var query = _db.Set<Supplier>().AsNoTracking();
+
+        if (!string.IsNullOrWhiteSpace(search))
+        {
+            var term = search.Trim().ToLower();
+            query = query.Where(s =>
+                (s.Name + " " + s.ContactPerson + " " + s.Email + " " + s.Phone + " " + s.Address)
+                .ToLower().Contains(term));
+        }
+
+        var suppliers = await query.OrderBy(s => s.Name).ToListAsync(ct);
 
         return suppliers.Select(ToResponse).ToList();
     }

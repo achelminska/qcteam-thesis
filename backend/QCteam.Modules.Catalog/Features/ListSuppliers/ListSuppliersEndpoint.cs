@@ -12,6 +12,6 @@ public class ListSuppliersEndpoint : ApiControllerBase
     public ListSuppliersEndpoint(ListSuppliersHandler handler) => _handler = handler;
 
     [HttpGet]
-    public async Task<ActionResult<List<SupplierResponse>>> List(CancellationToken ct)
-        => ToActionResult(await _handler.HandleAsync(ct));
+    public async Task<ActionResult<List<SupplierResponse>>> List(string? search, CancellationToken ct)
+        => ToActionResult(await _handler.HandleAsync(search, ct));
 }
