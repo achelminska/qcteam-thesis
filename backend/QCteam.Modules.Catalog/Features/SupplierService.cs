@@ -66,6 +66,20 @@ public class SupplierService : ISupplierService
         return ToResponse(supplier);
     }
 
+    public async Task<Result> DeleteAsync(Guid id, CancellationToken ct)
+    {
+        var supplier = await _db.Set<Supplier>().FirstOrDefaultAsync(s => s.Id == id, ct);
+
+        if (supplier is null)
+            return Error.NotFound("supplier_not_found", "Nie ma takiego dostawcy.");
+
+        supplier.SoftDelete(DateTime.UtcNow);
+
+        await _db.SaveChangesAsync(ct);
+
+        return Result.Success();
+    }
+
     private static SupplierResponse ToResponse(Supplier s) => new(
         s.Id, s.Name, s.ContactPerson, s.Email, s.Phone, s.Address,
         s.IsActive, s.CreatedAt, s.UpdatedAt, s.DeletedAt);
