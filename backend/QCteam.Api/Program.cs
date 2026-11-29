@@ -13,6 +13,7 @@ using QCteam.Modules.Catalog.Features;
 using QCteam.Modules.Catalog.Features.CreateSupplier;
 using QCteam.Modules.Catalog.Features.GetSupplier;
 using QCteam.Modules.Catalog.Features.ListSuppliers;
+using QCteam.Modules.Catalog.Features.UpdateSupplier;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,6 +27,7 @@ builder.Services.AddScoped<ISupplierService, SupplierService>();
 builder.Services.AddScoped<CreateSupplierHandler>();
 builder.Services.AddScoped<GetSupplierHandler>();
 builder.Services.AddScoped<ListSuppliersHandler>();
+builder.Services.AddScoped<UpdateSupplierHandler>();
 
 // Identity
 builder.Services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();

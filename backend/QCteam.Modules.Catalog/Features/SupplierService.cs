@@ -48,6 +48,24 @@ public class SupplierService : ISupplierService
         return suppliers.Select(ToResponse).ToList();
     }
 
+    public async Task<Result<SupplierResponse>> UpdateAsync(Guid id, SupplierRequest request, CancellationToken ct)
+    {
+        var supplier = await _db.Set<Supplier>().FirstOrDefaultAsync(s => s.Id == id, ct);
+
+        if (supplier is null)
+            return Error.NotFound("supplier_not_found", "Nie ma takiego dostawcy.");
+
+        supplier.Name = request.Name;
+        supplier.ContactPerson = request.ContactPerson;
+        supplier.Email = request.Email;
+        supplier.Phone = request.Phone;
+        supplier.Address = request.Address;
+
+        await _db.SaveChangesAsync(ct);
+
+        return ToResponse(supplier);
+    }
+
     private static SupplierResponse ToResponse(Supplier s) => new(
         s.Id, s.Name, s.ContactPerson, s.Email, s.Phone, s.Address,
         s.IsActive, s.CreatedAt, s.UpdatedAt, s.DeletedAt);
