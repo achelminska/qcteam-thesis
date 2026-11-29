@@ -1,5 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using QCteam.Infrastructure;
+using QCteam.Infrastructure.Security;
+using QCteam.Modules.Identity.Security;
 using QCteam.SharedKernel;
 using QCteam.Modules.Catalog.Features;
 using QCteam.Modules.Catalog.Features.CreateSupplier;
@@ -17,6 +19,9 @@ builder.Services.AddScoped<ISupplierService, SupplierService>();
 builder.Services.AddScoped<CreateSupplierHandler>();
 builder.Services.AddScoped<GetSupplierHandler>();
 
+// Identity
+builder.Services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
+
 builder.Services.AddControllers()
     .AddApplicationPart(typeof(CreateSupplierEndpoint).Assembly);
 builder.Services.AddEndpointsApiExplorer();
@@ -26,6 +31,7 @@ var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
+    await DevelopmentSeeder.SeedAsync(app.Services, app.Configuration["Seed:AdminPassword"]);
     app.UseSwagger();
     app.UseSwaggerUI();
 }
