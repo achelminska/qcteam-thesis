@@ -15,6 +15,7 @@ using QCteam.Modules.Catalog.Features.GetSupplier;
 using QCteam.Modules.Catalog.Features.ListSuppliers;
 using QCteam.Modules.Catalog.Features.UpdateSupplier;
 using QCteam.Modules.Catalog.Features.DeleteSupplier;
+using QCteam.Api.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -88,6 +89,8 @@ builder.Services.AddSwaggerGen(options =>
 });
 
 var app = builder.Build();
+
+app.UseMiddleware<RequestTimingMiddleware>();
 
 if (app.Environment.IsDevelopment())
 {
