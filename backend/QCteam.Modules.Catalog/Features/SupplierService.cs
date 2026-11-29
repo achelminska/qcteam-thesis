@@ -38,6 +38,16 @@ public class SupplierService : ISupplierService
         return ToResponse(supplier);
     }
 
+    public async Task<Result<List<SupplierResponse>>> ListAsync(CancellationToken ct)
+    {
+        var suppliers = await _db.Set<Supplier>()
+        .AsNoTracking()
+        .OrderBy(s => s.Name)
+        .ToListAsync(ct);
+
+        return suppliers.Select(ToResponse).ToList();
+    }
+
     private static SupplierResponse ToResponse(Supplier s) => new(
         s.Id, s.Name, s.ContactPerson, s.Email, s.Phone, s.Address,
         s.IsActive, s.CreatedAt, s.UpdatedAt, s.DeletedAt);
