@@ -8,6 +8,6 @@ public class ListSuppliersHandler
 
     public ListSuppliersHandler(ISupplierService service) => _service = service;
 
-    public Task<Result<List<SupplierResponse>>> HandleAsync(string? search, CancellationToken ct)
-        => _service.ListAsync(search, ct);
+    public Task<Result<List<SupplierResponse>>> HandleAsync(string? search, bool includeInactive, CancellationToken ct)
+        => _service.ListAsync(search, includeInactive, ct);
 }

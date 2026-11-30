@@ -37,9 +37,13 @@ public class SupplierService : ISupplierService
         return ToResponse(supplier);
     }
 
-    public async Task<Result<List<SupplierResponse>>> ListAsync(string? search, CancellationToken ct)
+    public async Task<Result<List<SupplierResponse>>> ListAsync(string? search, bool includeInactive, CancellationToken ct)
     {
         var query = _db.Set<Supplier>().AsNoTracking();
+
+        // domyślnie tylko aktywni; nieaktywni (dezaktywowani) są widoczni na życzenie
+        if (!includeInactive)
+            query = query.Where(s => s.IsActive);
 
         if (!string.IsNullOrWhiteSpace(search))
         {
@@ -72,14 +76,21 @@ public class SupplierService : ISupplierService
         return ToResponse(supplier);
     }
 
-    public async Task<Result> DeleteAsync(Guid id, CancellationToken ct)
+    public Task<Result> DeactivateAsync(Guid id, CancellationToken ct)
+        => SetActiveAsync(id, false, ct);
+
+    public Task<Result> ActivateAsync(Guid id, CancellationToken ct)
+        => SetActiveAsync(id, true, ct);
+
+    // Dezaktywacja zamiast usuwania: rekord zostaje w bazie i w historii raportów, znika tylko z list wyboru.
+    private async Task<Result> SetActiveAsync(Guid id, bool isActive, CancellationToken ct)
     {
         var supplier = await _db.Set<Supplier>().FirstOrDefaultAsync(s => s.Id == id, ct);
 
         if (supplier is null)
             return Error.NotFound("supplier_not_found", "Nie ma takiego dostawcy.");
 
-        supplier.SoftDelete(DateTime.UtcNow);
+        supplier.IsActive = isActive;
 
         await _db.SaveChangesAsync(ct);
 

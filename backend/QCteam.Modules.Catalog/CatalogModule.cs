@@ -7,7 +7,8 @@ using QCteam.Modules.Catalog.Features.Categories.ListCategories;
 using QCteam.Modules.Catalog.Features.Categories.UpdateCategory;
 using QCteam.Modules.Catalog.Features.Suppliers;
 using QCteam.Modules.Catalog.Features.Suppliers.CreateSupplier;
-using QCteam.Modules.Catalog.Features.Suppliers.DeleteSupplier;
+using QCteam.Modules.Catalog.Features.Suppliers.ActivateSupplier;
+using QCteam.Modules.Catalog.Features.Suppliers.DeactivateSupplier;
 using QCteam.Modules.Catalog.Features.Suppliers.GetSupplier;
 using QCteam.Modules.Catalog.Features.Suppliers.ListSuppliers;
 using QCteam.Modules.Catalog.Features.Suppliers.UpdateSupplier;
@@ -25,7 +26,8 @@ public static class CatalogModule
         services.AddScoped<GetSupplierHandler>();
         services.AddScoped<ListSuppliersHandler>();
         services.AddScoped<UpdateSupplierHandler>();
-        services.AddScoped<DeleteSupplierHandler>();
+        services.AddScoped<DeactivateSupplierHandler>();
+        services.AddScoped<ActivateSupplierHandler>();
 
         // Categories
         services.AddScoped<ICategoryService, CategoryService>();

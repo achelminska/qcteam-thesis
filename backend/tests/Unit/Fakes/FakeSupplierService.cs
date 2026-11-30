@@ -23,10 +23,13 @@ public class FakeSupplierService : ISupplierService
     public Task<Result<SupplierResponse>> GetAsync(Guid id, CancellationToken ct)
         => throw new NotImplementedException();
 
-    public Task<Result<List<SupplierResponse>>> ListAsync(string? search, CancellationToken ct)
+    public Task<Result<List<SupplierResponse>>> ListAsync(string? search, bool includeInactive, CancellationToken ct)
         => throw new NotImplementedException();
 
-    public Task<Result> DeleteAsync(Guid id, CancellationToken ct)
+    public Task<Result> DeactivateAsync(Guid id, CancellationToken ct)
+        => throw new NotImplementedException();
+
+    public Task<Result> ActivateAsync(Guid id, CancellationToken ct)
         => throw new NotImplementedException();
 
     private static SupplierResponse ToResponse(SupplierRequest r) => new(
