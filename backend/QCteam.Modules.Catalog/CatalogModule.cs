@@ -1,0 +1,40 @@
+using Microsoft.Extensions.DependencyInjection;
+using QCteam.Modules.Catalog.Features.Categories;
+using QCteam.Modules.Catalog.Features.Categories.CreateCategory;
+using QCteam.Modules.Catalog.Features.Categories.DeleteCategory;
+using QCteam.Modules.Catalog.Features.Categories.GetCategory;
+using QCteam.Modules.Catalog.Features.Categories.ListCategories;
+using QCteam.Modules.Catalog.Features.Categories.UpdateCategory;
+using QCteam.Modules.Catalog.Features.Suppliers;
+using QCteam.Modules.Catalog.Features.Suppliers.CreateSupplier;
+using QCteam.Modules.Catalog.Features.Suppliers.DeleteSupplier;
+using QCteam.Modules.Catalog.Features.Suppliers.GetSupplier;
+using QCteam.Modules.Catalog.Features.Suppliers.ListSuppliers;
+using QCteam.Modules.Catalog.Features.Suppliers.UpdateSupplier;
+
+namespace QCteam.Modules.Catalog;
+
+// Rejestracja wszystkiego, co należy do modułu Catalog. Program.cs woła tylko AddCatalogModule().
+public static class CatalogModule
+{
+    public static IServiceCollection AddCatalogModule(this IServiceCollection services)
+    {
+        // Suppliers
+        services.AddScoped<ISupplierService, SupplierService>();
+        services.AddScoped<CreateSupplierHandler>();
+        services.AddScoped<GetSupplierHandler>();
+        services.AddScoped<ListSuppliersHandler>();
+        services.AddScoped<UpdateSupplierHandler>();
+        services.AddScoped<DeleteSupplierHandler>();
+
+        // Categories
+        services.AddScoped<ICategoryService, CategoryService>();
+        services.AddScoped<CreateCategoryHandler>();
+        services.AddScoped<GetCategoryHandler>();
+        services.AddScoped<ListCategoriesHandler>();
+        services.AddScoped<UpdateCategoryHandler>();
+        services.AddScoped<DeleteCategoryHandler>();
+
+        return services;
+    }
+}

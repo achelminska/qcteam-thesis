@@ -1,56 +1,21 @@
-using Microsoft.EntityFrameworkCore;
 using QCteam.Infrastructure;
-using QCteam.Infrastructure.Security;
+using QCteam.Modules.Catalog;
+using QCteam.Modules.Identity;
 using QCteam.Modules.Identity.Security;
 using Microsoft.IdentityModel.Tokens;
-using QCteam.Modules.Identity.Features;
-using QCteam.Modules.Identity.Features.Login;
 using Microsoft.OpenApi.Models;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
-using QCteam.SharedKernel;
-using QCteam.Modules.Catalog.Features.Suppliers;
-using QCteam.Modules.Catalog.Features.Categories;
-using QCteam.Modules.Catalog.Features.Suppliers.CreateSupplier;
-using QCteam.Modules.Catalog.Features.Suppliers.GetSupplier;
-using QCteam.Modules.Catalog.Features.Suppliers.ListSuppliers;
-using QCteam.Modules.Catalog.Features.Suppliers.UpdateSupplier;
-using QCteam.Modules.Catalog.Features.Suppliers.DeleteSupplier;
-using QCteam.Modules.Catalog.Features.Categories.CreateCategory;
-using QCteam.Modules.Catalog.Features.Categories.GetCategory;
-using QCteam.Modules.Catalog.Features.Categories.ListCategories;
-using QCteam.Modules.Catalog.Features.Categories.UpdateCategory;
-using QCteam.Modules.Catalog.Features.Categories.DeleteCategory;
 using QCteam.Api.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("Default")));
+builder.Services.AddInfrastructure(
+    builder.Configuration.GetConnectionString("Default")
+    ?? throw new InvalidOperationException("Brak ConnectionStrings:Default (user-secrets)."));
 
-builder.Services.AddScoped<IAppDbContext>(sp => sp.GetRequiredService<AppDbContext>());
-
-// Catalog
-builder.Services.AddScoped<ISupplierService, SupplierService>();
-builder.Services.AddScoped<CreateSupplierHandler>();
-builder.Services.AddScoped<GetSupplierHandler>();
-builder.Services.AddScoped<ListSuppliersHandler>();
-builder.Services.AddScoped<UpdateSupplierHandler>();
-builder.Services.AddScoped<DeleteSupplierHandler>();
-
-builder.Services.AddScoped<ICategoryService, CategoryService>();
-builder.Services.AddScoped<CreateCategoryHandler>();
-builder.Services.AddScoped<GetCategoryHandler>();
-builder.Services.AddScoped<ListCategoriesHandler>();
-builder.Services.AddScoped<UpdateCategoryHandler>();
-builder.Services.AddScoped<DeleteCategoryHandler>();
-
-// Identity
-builder.Services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
-builder.Services.AddSingleton<ITokenService, JwtTokenService>();
-builder.Services.Configure<JwtOptions>(builder.Configuration.GetSection("Jwt"));
-builder.Services.AddScoped<IAuthService, AuthService>();
-builder.Services.AddScoped<LoginHandler>();
+builder.Services.AddCatalogModule();
+builder.Services.AddIdentityModule(builder.Configuration);
 
 var jwt = builder.Configuration.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOptions();
 if (jwt.Key.Length < 32)
@@ -75,8 +40,8 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 builder.Services.AddAuthorization();
 
 builder.Services.AddControllers()
-    .AddApplicationPart(typeof(CreateSupplierEndpoint).Assembly)
-    .AddApplicationPart(typeof(LoginEndpoint).Assembly);
+    .AddApplicationPart(typeof(CatalogModule).Assembly)
+    .AddApplicationPart(typeof(IdentityModule).Assembly);
 
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
