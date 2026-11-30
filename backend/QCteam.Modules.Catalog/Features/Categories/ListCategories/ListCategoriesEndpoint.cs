@@ -11,6 +11,6 @@ public class ListCategoriesEndpoint : ApiControllerBase
     public ListCategoriesEndpoint(ListCategoriesHandler handler) => _handler = handler;
 
     [HttpGet]
-    public async Task<ActionResult<List<CategoryResponse>>> List(CancellationToken ct)
-        => ToActionResult(await _handler.HandleAsync(ct));
+    public async Task<ActionResult<List<CategoryResponse>>> List(bool includeInactive, CancellationToken ct)
+        => ToActionResult(await _handler.HandleAsync(includeInactive, ct));
 }

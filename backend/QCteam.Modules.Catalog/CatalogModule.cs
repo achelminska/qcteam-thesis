@@ -1,7 +1,8 @@
 using Microsoft.Extensions.DependencyInjection;
 using QCteam.Modules.Catalog.Features.Categories;
+using QCteam.Modules.Catalog.Features.Categories.ActivateCategory;
 using QCteam.Modules.Catalog.Features.Categories.CreateCategory;
-using QCteam.Modules.Catalog.Features.Categories.DeleteCategory;
+using QCteam.Modules.Catalog.Features.Categories.DeactivateCategory;
 using QCteam.Modules.Catalog.Features.Categories.GetCategory;
 using QCteam.Modules.Catalog.Features.Categories.ListCategories;
 using QCteam.Modules.Catalog.Features.Categories.UpdateCategory;
@@ -35,7 +36,8 @@ public static class CatalogModule
         services.AddScoped<GetCategoryHandler>();
         services.AddScoped<ListCategoriesHandler>();
         services.AddScoped<UpdateCategoryHandler>();
-        services.AddScoped<DeleteCategoryHandler>();
+        services.AddScoped<DeactivateCategoryHandler>();
+        services.AddScoped<ActivateCategoryHandler>();
 
         return services;
     }

@@ -39,10 +39,15 @@ public class CategoryService : ICategoryService
         return ToResponse(category);
     }
 
-    public async Task<Result<List<CategoryResponse>>> ListAsync(CancellationToken ct)
+    public async Task<Result<List<CategoryResponse>>> ListAsync(bool includeInactive, CancellationToken ct)
     {
-        var categories = await _db.Set<Category>()
-            .AsNoTracking()
+        var query = _db.Set<Category>().AsNoTracking();
+
+        // domyślnie tylko aktywne; nieaktywne (dezaktywowane) są widoczne na życzenie
+        if (!includeInactive)
+            query = query.Where(c => c.IsActive);
+
+        var categories = await query
             .OrderBy(c => c.SortOrder)
             .ThenBy(c => c.Name)
             .ToListAsync(ct);
@@ -78,18 +83,42 @@ public class CategoryService : ICategoryService
         return ToResponse(category);
     }
 
-    public async Task<Result> DeleteAsync(Guid id, CancellationToken ct)
+    public async Task<Result> DeactivateAsync(Guid id, CancellationToken ct)
     {
         var category = await _db.Set<Category>().FirstOrDefaultAsync(c => c.Id == id, ct);
 
         if (category is null)
             return Error.NotFound("category_not_found", "Nie ma takiej kategorii.");
 
-        // usunięte (soft delete) podkategorie nie liczą się, bo filtr w AppDbContext ich nie zwraca
-        if (await _db.Set<Category>().AnyAsync(c => c.ParentId == id, ct))
-            return Error.Conflict("category_has_children", "Nie można usunąć kategorii, która ma podkategorie.");
+        // nieaktywne podkategorie nie blokują, ale aktywna podkategoria zostałaby bez aktywnego rodzica
+        if (await _db.Set<Category>().AnyAsync(c => c.ParentId == id && c.IsActive, ct))
+            return Error.Conflict("category_has_children", "Nie można dezaktywować kategorii, która ma aktywne podkategorie.");
 
-        category.SoftDelete(DateTime.UtcNow);
+        category.IsActive = false;
+
+        await _db.SaveChangesAsync(ct);
+
+        return Result.Success();
+    }
+
+    public async Task<Result> ActivateAsync(Guid id, CancellationToken ct)
+    {
+        var category = await _db.Set<Category>().FirstOrDefaultAsync(c => c.Id == id, ct);
+
+        if (category is null)
+            return Error.NotFound("category_not_found", "Nie ma takiej kategorii.");
+
+        // podkategoria nie może być aktywna, gdy jej rodzic jest nieaktywny
+        if (category.ParentId is not null)
+        {
+            var parentActive = await _db.Set<Category>()
+                .AnyAsync(c => c.Id == category.ParentId && c.IsActive, ct);
+
+            if (!parentActive)
+                return Error.Conflict("parent_inactive", "Nie można aktywować podkategorii, której kategoria nadrzędna jest nieaktywna.");
+        }
+
+        category.IsActive = true;
 
         await _db.SaveChangesAsync(ct);
 
@@ -109,6 +138,9 @@ public class CategoryService : ICategoryService
 
         if (parent is null)
             return Error.Validation("parent_not_found", "Wybrana kategoria nadrzędna nie istnieje.");
+
+        if (!parent.IsActive)
+            return Error.Validation("parent_inactive", "Wybrana kategoria nadrzędna jest nieaktywna.");
 
         if (parent.ParentId is not null)
             return Error.Validation("category_depth_exceeded", "Kategorie mogą mieć maksymalnie dwa poziomy.");

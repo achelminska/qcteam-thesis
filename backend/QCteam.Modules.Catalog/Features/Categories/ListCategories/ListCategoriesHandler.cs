@@ -8,6 +8,6 @@ public class ListCategoriesHandler
 
     public ListCategoriesHandler(ICategoryService service) => _service = service;
 
-    public Task<Result<List<CategoryResponse>>> HandleAsync(CancellationToken ct)
-        => _service.ListAsync(ct);
+    public Task<Result<List<CategoryResponse>>> HandleAsync(bool includeInactive, CancellationToken ct)
+        => _service.ListAsync(includeInactive, ct);
 }
