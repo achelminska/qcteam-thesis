@@ -16,6 +16,8 @@ public class AppDbContext : DbContext, IAppDbContext
 
     public DbSet<Category> Categories => Set<Category>();
 
+    public DbSet<Product> Products => Set<Product>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -34,6 +36,22 @@ public class AppDbContext : DbContext, IAppDbContext
             // ParentId wskazuje na inną kategorię; Restrict = baza nie pozwoli usunąć rodzica, który ma dzieci
             entity.HasOne<Category>().WithMany().HasForeignKey(c => c.ParentId).OnDelete(DeleteBehavior.Restrict);
             entity.HasQueryFilter(c => c.DeletedAt == null);
+        });
+
+        modelBuilder.Entity<Product>(entity =>
+        {
+            entity.ToTable("products", "catalog");
+            entity.Property(p => p.ArticleId).IsRequired().HasMaxLength(50);
+            // numer artykułu jest unikalny także dla nieaktywnych produktów
+            entity.HasIndex(p => p.ArticleId).IsUnique();
+            entity.Property(p => p.Name).IsRequired().HasMaxLength(200);
+            entity.Property(p => p.BarcodeCu).HasMaxLength(50);
+            entity.Property(p => p.BarcodeTu).HasMaxLength(50);
+            entity.Property(p => p.WeightPerCu).HasPrecision(10, 3);
+            entity.Property(p => p.ConsumerAppUrl).HasMaxLength(500);
+            // Restrict = baza nie pozwoli fizycznie usunąć kategorii, do której należą produkty
+            entity.HasOne<Category>().WithMany().HasForeignKey(p => p.CategoryId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasQueryFilter(p => p.DeletedAt == null);
         });
 
         modelBuilder.Entity<User>(entity =>
