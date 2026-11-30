@@ -13,3 +13,6 @@ uploads/
 *.log
 node_modules/
 TestResults/
+
+# Prywatne notatki robocze (nie do repo)
+*.local.md
