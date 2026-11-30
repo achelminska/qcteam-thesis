@@ -1,9 +1,8 @@
 using Microsoft.EntityFrameworkCore;
 using QCteam.Modules.Catalog.Domain;
-using QCteam.Modules.Catalog.Features.Contracts;
 using QCteam.SharedKernel;
 
-namespace QCteam.Modules.Catalog.Features;
+namespace QCteam.Modules.Catalog.Features.Suppliers;
 
 public class SupplierService : ISupplierService
 {

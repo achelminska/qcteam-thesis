@@ -1,7 +1,6 @@
-using QCteam.Modules.Catalog.Features.Contracts;
 using QCteam.SharedKernel;
 
-namespace QCteam.Modules.Catalog.Features.DeleteSupplier;
+namespace QCteam.Modules.Catalog.Features.Suppliers.DeleteSupplier;
 
 public class DeleteSupplierHandler
 {

@@ -1,7 +1,6 @@
-using QCteam.Modules.Catalog.Features.Contracts;
 using QCteam.SharedKernel;
 
-namespace QCteam.Modules.Catalog.Features.ListSuppliers;
+namespace QCteam.Modules.Catalog.Features.Suppliers.ListSuppliers;
 
 public class ListSuppliersHandler
 {

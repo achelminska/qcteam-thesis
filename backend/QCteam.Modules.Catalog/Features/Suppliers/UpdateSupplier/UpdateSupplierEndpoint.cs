@@ -1,8 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
-using QCteam.Modules.Catalog.Features.Contracts;
 using QCteam.SharedKernel.Http;
 
-namespace QCteam.Modules.Catalog.Features.UpdateSupplier;
+namespace QCteam.Modules.Catalog.Features.Suppliers.UpdateSupplier;
 
 [Route("api/suppliers")]
 public class UpdateSupplierEndpoint : ApiControllerBase

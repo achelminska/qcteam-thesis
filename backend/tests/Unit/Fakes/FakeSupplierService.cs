@@ -1,5 +1,4 @@
-using QCteam.Modules.Catalog.Features;
-using QCteam.Modules.Catalog.Features.Contracts;
+using QCteam.Modules.Catalog.Features.Suppliers;
 using QCteam.SharedKernel;
 
 namespace Tests.Unit;

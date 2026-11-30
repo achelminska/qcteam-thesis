@@ -1,4 +1,4 @@
-namespace QCteam.Modules.Catalog.Features.Contracts;
+namespace QCteam.Modules.Catalog.Features.Suppliers;
 
 public record SupplierRequest(
     string Name,

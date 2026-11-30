@@ -14,6 +14,8 @@ public class AppDbContext : DbContext, IAppDbContext
 
     public DbSet<Supplier> Suppliers => Set<Supplier>();
 
+    public DbSet<Category> Categories => Set<Category>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -23,6 +25,15 @@ public class AppDbContext : DbContext, IAppDbContext
             entity.ToTable("suppliers", "catalog");
             entity.Property(s => s.Name).IsRequired().HasMaxLength(200);
             entity.HasQueryFilter(s => s.DeletedAt == null);
+        });
+
+        modelBuilder.Entity<Category>(entity =>
+        {
+            entity.ToTable("categories", "catalog");
+            entity.Property(c => c.Name).IsRequired().HasMaxLength(200);
+            // ParentId wskazuje na inną kategorię; Restrict = baza nie pozwoli usunąć rodzica, który ma dzieci
+            entity.HasOne<Category>().WithMany().HasForeignKey(c => c.ParentId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasQueryFilter(c => c.DeletedAt == null);
         });
 
         modelBuilder.Entity<User>(entity =>

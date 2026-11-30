@@ -1,9 +1,8 @@
 using Microsoft.AspNetCore.Mvc;
-using QCteam.Modules.Catalog.Features.Contracts;
 using QCteam.SharedKernel.Http;
 using Microsoft.AspNetCore.Http;
 
-namespace QCteam.Modules.Catalog.Features.CreateSupplier;
+namespace QCteam.Modules.Catalog.Features.Suppliers.CreateSupplier;
 
 [Route("api/suppliers")]
 public class CreateSupplierEndpoint : ApiControllerBase
@@ -19,8 +18,8 @@ public class CreateSupplierEndpoint : ApiControllerBase
         var result = await _handler.HandleAsync(request, ct);
         
         if (!result.IsSuccess)
-            return Problem(result.Error);
+            return Problem(result.Error!);
 
-        return Created($"/api/suppliers/{result.Value.Id}", result.Value);
+        return Created($"/api/suppliers/{result.Value!.Id}", result.Value);
     }
 }

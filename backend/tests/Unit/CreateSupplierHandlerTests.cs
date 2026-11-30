@@ -1,5 +1,5 @@
-using QCteam.Modules.Catalog.Features.Contracts;
-using QCteam.Modules.Catalog.Features.CreateSupplier;
+using QCteam.Modules.Catalog.Features.Suppliers;
+using QCteam.Modules.Catalog.Features.Suppliers.CreateSupplier;
 
 namespace Tests.Unit;
 

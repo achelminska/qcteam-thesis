@@ -1,8 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
-using QCteam.Modules.Catalog.Features.Contracts;
 using QCteam.SharedKernel.Http;
 
-namespace QCteam.Modules.Catalog.Features.GetSupplier;
+namespace QCteam.Modules.Catalog.Features.Suppliers.GetSupplier;
 
 [Route("api/suppliers")]
 public class GetSupplierEndpoint : ApiControllerBase

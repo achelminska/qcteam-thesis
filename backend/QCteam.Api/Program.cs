@@ -9,12 +9,18 @@ using Microsoft.OpenApi.Models;
 using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using QCteam.SharedKernel;
-using QCteam.Modules.Catalog.Features;
-using QCteam.Modules.Catalog.Features.CreateSupplier;
-using QCteam.Modules.Catalog.Features.GetSupplier;
-using QCteam.Modules.Catalog.Features.ListSuppliers;
-using QCteam.Modules.Catalog.Features.UpdateSupplier;
-using QCteam.Modules.Catalog.Features.DeleteSupplier;
+using QCteam.Modules.Catalog.Features.Suppliers;
+using QCteam.Modules.Catalog.Features.Categories;
+using QCteam.Modules.Catalog.Features.Suppliers.CreateSupplier;
+using QCteam.Modules.Catalog.Features.Suppliers.GetSupplier;
+using QCteam.Modules.Catalog.Features.Suppliers.ListSuppliers;
+using QCteam.Modules.Catalog.Features.Suppliers.UpdateSupplier;
+using QCteam.Modules.Catalog.Features.Suppliers.DeleteSupplier;
+using QCteam.Modules.Catalog.Features.Categories.CreateCategory;
+using QCteam.Modules.Catalog.Features.Categories.GetCategory;
+using QCteam.Modules.Catalog.Features.Categories.ListCategories;
+using QCteam.Modules.Catalog.Features.Categories.UpdateCategory;
+using QCteam.Modules.Catalog.Features.Categories.DeleteCategory;
 using QCteam.Api.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -31,6 +37,13 @@ builder.Services.AddScoped<GetSupplierHandler>();
 builder.Services.AddScoped<ListSuppliersHandler>();
 builder.Services.AddScoped<UpdateSupplierHandler>();
 builder.Services.AddScoped<DeleteSupplierHandler>();
+
+builder.Services.AddScoped<ICategoryService, CategoryService>();
+builder.Services.AddScoped<CreateCategoryHandler>();
+builder.Services.AddScoped<GetCategoryHandler>();
+builder.Services.AddScoped<ListCategoriesHandler>();
+builder.Services.AddScoped<UpdateCategoryHandler>();
+builder.Services.AddScoped<DeleteCategoryHandler>();
 
 // Identity
 builder.Services.AddSingleton<IPasswordHasher, Pbkdf2PasswordHasher>();
@@ -85,6 +98,12 @@ builder.Services.AddSwaggerGen(options =>
             },
             Array.Empty<string>()
         }
+    });
+
+    options.TagActionsBy(api =>
+    {
+        var segment = (api.RelativePath ?? "").Split('/').ElementAtOrDefault(1) ?? "Other";
+        return new[] { char.ToUpper(segment[0]) + segment[1..] };
     });
 });
 
