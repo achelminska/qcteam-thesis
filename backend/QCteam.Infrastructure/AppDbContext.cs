@@ -18,6 +18,8 @@ public class AppDbContext : DbContext, IAppDbContext
 
     public DbSet<Product> Products => Set<Product>();
 
+    public DbSet<ProductSupplier> ProductSuppliers => Set<ProductSupplier>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -52,6 +54,18 @@ public class AppDbContext : DbContext, IAppDbContext
             // Restrict = baza nie pozwoli fizycznie usunąć kategorii, do której należą produkty
             entity.HasOne<Category>().WithMany().HasForeignKey(p => p.CategoryId).OnDelete(DeleteBehavior.Restrict);
             entity.HasQueryFilter(p => p.DeletedAt == null);
+        });
+
+        modelBuilder.Entity<ProductSupplier>(entity =>
+        {
+            entity.ToTable("product_suppliers", "catalog");
+            entity.HasOne<Product>().WithMany().HasForeignKey(ps => ps.ProductId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Supplier>().WithMany().HasForeignKey(ps => ps.SupplierId).OnDelete(DeleteBehavior.Restrict);
+            // para produkt + dostawca jest unikalna tylko wśród nieusuniętych, więc po usunięciu można dodać ją ponownie
+            entity.HasIndex(ps => new { ps.ProductId, ps.SupplierId })
+                .IsUnique()
+                .HasFilter("\"DeletedAt\" IS NULL");
+            entity.HasQueryFilter(ps => ps.DeletedAt == null);
         });
 
         modelBuilder.Entity<User>(entity =>

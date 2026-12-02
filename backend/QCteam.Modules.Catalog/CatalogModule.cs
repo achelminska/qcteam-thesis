@@ -6,6 +6,10 @@ using QCteam.Modules.Catalog.Features.Categories.DeactivateCategory;
 using QCteam.Modules.Catalog.Features.Categories.GetCategory;
 using QCteam.Modules.Catalog.Features.Categories.ListCategories;
 using QCteam.Modules.Catalog.Features.Categories.UpdateCategory;
+using QCteam.Modules.Catalog.Features.ProductSuppliers;
+using QCteam.Modules.Catalog.Features.ProductSuppliers.AddProductSupplier;
+using QCteam.Modules.Catalog.Features.ProductSuppliers.ListProductSuppliers;
+using QCteam.Modules.Catalog.Features.ProductSuppliers.RemoveProductSupplier;
 using QCteam.Modules.Catalog.Features.Products;
 using QCteam.Modules.Catalog.Features.Products.ActivateProduct;
 using QCteam.Modules.Catalog.Features.Products.CreateProduct;
@@ -54,6 +58,12 @@ public static class CatalogModule
         services.AddScoped<UpdateProductHandler>();
         services.AddScoped<DeactivateProductHandler>();
         services.AddScoped<ActivateProductHandler>();
+
+        // ProductSuppliers
+        services.AddScoped<IProductSupplierService, ProductSupplierService>();
+        services.AddScoped<AddProductSupplierHandler>();
+        services.AddScoped<ListProductSuppliersHandler>();
+        services.AddScoped<RemoveProductSupplierHandler>();
 
         return services;
     }
