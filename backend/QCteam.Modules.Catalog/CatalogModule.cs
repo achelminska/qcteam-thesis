@@ -6,6 +6,19 @@ using QCteam.Modules.Catalog.Features.Categories.DeactivateCategory;
 using QCteam.Modules.Catalog.Features.Categories.GetCategory;
 using QCteam.Modules.Catalog.Features.Categories.ListCategories;
 using QCteam.Modules.Catalog.Features.Categories.UpdateCategory;
+using QCteam.Modules.Catalog.Features.Dictionaries;
+using QCteam.Modules.Catalog.Features.Dictionaries.ActivateDictionary;
+using QCteam.Modules.Catalog.Features.Dictionaries.CreateDictionary;
+using QCteam.Modules.Catalog.Features.Dictionaries.DeactivateDictionary;
+using QCteam.Modules.Catalog.Features.Dictionaries.GetDictionary;
+using QCteam.Modules.Catalog.Features.Dictionaries.ListDictionaries;
+using QCteam.Modules.Catalog.Features.Dictionaries.UpdateDictionary;
+using QCteam.Modules.Catalog.Features.DictionaryItems;
+using QCteam.Modules.Catalog.Features.DictionaryItems.ActivateDictionaryItem;
+using QCteam.Modules.Catalog.Features.DictionaryItems.CreateDictionaryItem;
+using QCteam.Modules.Catalog.Features.DictionaryItems.DeactivateDictionaryItem;
+using QCteam.Modules.Catalog.Features.DictionaryItems.ListDictionaryItems;
+using QCteam.Modules.Catalog.Features.DictionaryItems.UpdateDictionaryItem;
 using QCteam.Modules.Catalog.Features.ProductSuppliers;
 using QCteam.Modules.Catalog.Features.ProductSuppliers.AddProductSupplier;
 using QCteam.Modules.Catalog.Features.ProductSuppliers.ListProductSuppliers;
@@ -64,6 +77,23 @@ public static class CatalogModule
         services.AddScoped<AddProductSupplierHandler>();
         services.AddScoped<ListProductSuppliersHandler>();
         services.AddScoped<RemoveProductSupplierHandler>();
+
+        // Dictionaries
+        services.AddScoped<IDictionaryService, DictionaryService>();
+        services.AddScoped<CreateDictionaryHandler>();
+        services.AddScoped<GetDictionaryHandler>();
+        services.AddScoped<ListDictionariesHandler>();
+        services.AddScoped<UpdateDictionaryHandler>();
+        services.AddScoped<DeactivateDictionaryHandler>();
+        services.AddScoped<ActivateDictionaryHandler>();
+
+        // DictionaryItems
+        services.AddScoped<IDictionaryItemService, DictionaryItemService>();
+        services.AddScoped<CreateDictionaryItemHandler>();
+        services.AddScoped<ListDictionaryItemsHandler>();
+        services.AddScoped<UpdateDictionaryItemHandler>();
+        services.AddScoped<DeactivateDictionaryItemHandler>();
+        services.AddScoped<ActivateDictionaryItemHandler>();
 
         return services;
     }

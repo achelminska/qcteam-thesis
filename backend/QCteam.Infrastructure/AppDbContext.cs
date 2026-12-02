@@ -20,6 +20,10 @@ public class AppDbContext : DbContext, IAppDbContext
 
     public DbSet<ProductSupplier> ProductSuppliers => Set<ProductSupplier>();
 
+    public DbSet<Dictionary> Dictionaries => Set<Dictionary>();
+
+    public DbSet<DictionaryItem> DictionaryItems => Set<DictionaryItem>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -66,6 +70,22 @@ public class AppDbContext : DbContext, IAppDbContext
                 .IsUnique()
                 .HasFilter("\"DeletedAt\" IS NULL");
             entity.HasQueryFilter(ps => ps.DeletedAt == null);
+        });
+
+        modelBuilder.Entity<Dictionary>(entity =>
+        {
+            entity.ToTable("dictionaries", "catalog");
+            entity.Property(d => d.Name).IsRequired().HasMaxLength(200);
+            entity.HasQueryFilter(d => d.DeletedAt == null);
+        });
+
+        modelBuilder.Entity<DictionaryItem>(entity =>
+        {
+            entity.ToTable("dictionary_items", "catalog");
+            entity.Property(i => i.Value).IsRequired().HasMaxLength(200);
+            // Restrict = baza nie pozwoli fizycznie usunąć słownika, który ma pozycje
+            entity.HasOne<Dictionary>().WithMany().HasForeignKey(i => i.DictionaryId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasQueryFilter(i => i.DeletedAt == null);
         });
 
         modelBuilder.Entity<User>(entity =>
