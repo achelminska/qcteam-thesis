@@ -94,6 +94,10 @@ public class CategoryService : ICategoryService
         if (await _db.Set<Category>().AnyAsync(c => c.ParentId == id && c.IsActive, ct))
             return Error.Conflict("category_has_children", "Nie można dezaktywować kategorii, która ma aktywne podkategorie.");
 
+        // produkt nie może zostać aktywny w nieaktywnej kategorii
+        if (await _db.Set<Product>().AnyAsync(p => p.CategoryId == id && p.IsActive, ct))
+            return Error.Conflict("category_has_products", "Nie można dezaktywować kategorii, która ma aktywne produkty.");
+
         category.IsActive = false;
 
         await _db.SaveChangesAsync(ct);
