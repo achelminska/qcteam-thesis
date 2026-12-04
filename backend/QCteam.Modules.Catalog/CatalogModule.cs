@@ -6,6 +6,13 @@ using QCteam.Modules.Catalog.Features.Categories.DeactivateCategory;
 using QCteam.Modules.Catalog.Features.Categories.GetCategory;
 using QCteam.Modules.Catalog.Features.Categories.ListCategories;
 using QCteam.Modules.Catalog.Features.Categories.UpdateCategory;
+using QCteam.Modules.Catalog.Features.DefectTypes;
+using QCteam.Modules.Catalog.Features.DefectTypes.ActivateDefectType;
+using QCteam.Modules.Catalog.Features.DefectTypes.CreateDefectType;
+using QCteam.Modules.Catalog.Features.DefectTypes.DeactivateDefectType;
+using QCteam.Modules.Catalog.Features.DefectTypes.GetDefectType;
+using QCteam.Modules.Catalog.Features.DefectTypes.ListDefectTypes;
+using QCteam.Modules.Catalog.Features.DefectTypes.UpdateDefectType;
 using QCteam.Modules.Catalog.Features.Dictionaries;
 using QCteam.Modules.Catalog.Features.Dictionaries.ActivateDictionary;
 using QCteam.Modules.Catalog.Features.Dictionaries.CreateDictionary;
@@ -94,6 +101,15 @@ public static class CatalogModule
         services.AddScoped<UpdateDictionaryItemHandler>();
         services.AddScoped<DeactivateDictionaryItemHandler>();
         services.AddScoped<ActivateDictionaryItemHandler>();
+
+        // DefectTypes
+        services.AddScoped<IDefectTypeService, DefectTypeService>();
+        services.AddScoped<CreateDefectTypeHandler>();
+        services.AddScoped<GetDefectTypeHandler>();
+        services.AddScoped<ListDefectTypesHandler>();
+        services.AddScoped<UpdateDefectTypeHandler>();
+        services.AddScoped<DeactivateDefectTypeHandler>();
+        services.AddScoped<ActivateDefectTypeHandler>();
 
         return services;
     }

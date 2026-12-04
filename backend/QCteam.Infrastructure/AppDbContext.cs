@@ -24,6 +24,8 @@ public class AppDbContext : DbContext, IAppDbContext
 
     public DbSet<DictionaryItem> DictionaryItems => Set<DictionaryItem>();
 
+    public DbSet<DefectType> DefectTypes => Set<DefectType>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -86,6 +88,20 @@ public class AppDbContext : DbContext, IAppDbContext
             // Restrict = baza nie pozwoli fizycznie usunąć słownika, który ma pozycje
             entity.HasOne<Dictionary>().WithMany().HasForeignKey(i => i.DictionaryId).OnDelete(DeleteBehavior.Restrict);
             entity.HasQueryFilter(i => i.DeletedAt == null);
+        });
+
+        modelBuilder.Entity<DefectType>(entity =>
+        {
+            entity.ToTable("defect_types", "catalog");
+            entity.Property(d => d.Name).IsRequired().HasMaxLength(200);
+            entity.Property(d => d.Tolerance).HasPrecision(6, 2);
+            // drzewo usterek: Restrict = baza nie pozwoli fizycznie usunąć usterki, która ma podusterki
+            entity.HasOne<DefectType>().WithMany().HasForeignKey(d => d.ParentId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Category>().WithMany().HasForeignKey(d => d.CategoryId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Product>().WithMany().HasForeignKey(d => d.ProductId).OnDelete(DeleteBehavior.Restrict);
+            // usterka jest ogólna albo przypisana do kategorii albo do produktu, nigdy do obu (zabezpieczenie w bazie)
+            entity.ToTable(t => t.HasCheckConstraint("CK_defect_types_single_scope", "\"CategoryId\" IS NULL OR \"ProductId\" IS NULL"));
+            entity.HasQueryFilter(d => d.DeletedAt == null);
         });
 
         modelBuilder.Entity<User>(entity =>
