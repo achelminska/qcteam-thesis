@@ -20,6 +20,8 @@ public class AppDbContext : DbContext, IAppDbContext
 
     public DbSet<ProductSupplier> ProductSuppliers => Set<ProductSupplier>();
 
+    public DbSet<ProductPhoto> ProductPhotos => Set<ProductPhoto>();
+
     public DbSet<Dictionary> Dictionaries => Set<Dictionary>();
 
     public DbSet<DictionaryItem> DictionaryItems => Set<DictionaryItem>();
@@ -76,6 +78,16 @@ public class AppDbContext : DbContext, IAppDbContext
                 .IsUnique()
                 .HasFilter("\"DeletedAt\" IS NULL");
             entity.HasQueryFilter(ps => ps.DeletedAt == null);
+        });
+
+        modelBuilder.Entity<ProductPhoto>(entity =>
+        {
+            entity.ToTable("product_photos", "catalog");
+            // w bazie tylko klucze plików, same pliki leżą w magazynie (IFileStorage)
+            entity.Property(p => p.FileKey).IsRequired().HasMaxLength(500);
+            entity.Property(p => p.ThumbKey).IsRequired().HasMaxLength(500);
+            entity.HasOne<Product>().WithMany().HasForeignKey(p => p.ProductId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasQueryFilter(p => p.DeletedAt == null);
         });
 
         modelBuilder.Entity<Dictionary>(entity =>

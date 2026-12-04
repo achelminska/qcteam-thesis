@@ -26,6 +26,11 @@ using QCteam.Modules.Catalog.Features.DictionaryItems.CreateDictionaryItem;
 using QCteam.Modules.Catalog.Features.DictionaryItems.DeactivateDictionaryItem;
 using QCteam.Modules.Catalog.Features.DictionaryItems.ListDictionaryItems;
 using QCteam.Modules.Catalog.Features.DictionaryItems.UpdateDictionaryItem;
+using QCteam.Modules.Catalog.Features.ProductPhotos;
+using QCteam.Modules.Catalog.Features.ProductPhotos.DeleteProductPhoto;
+using QCteam.Modules.Catalog.Features.ProductPhotos.DownloadProductPhoto;
+using QCteam.Modules.Catalog.Features.ProductPhotos.ListProductPhotos;
+using QCteam.Modules.Catalog.Features.ProductPhotos.UploadProductPhoto;
 using QCteam.Modules.Catalog.Features.ProductSuppliers;
 using QCteam.Modules.Catalog.Features.ProductSuppliers.AddProductSupplier;
 using QCteam.Modules.Catalog.Features.ProductSuppliers.ListProductSuppliers;
@@ -96,6 +101,13 @@ public static class CatalogModule
         services.AddScoped<AddProductSupplierHandler>();
         services.AddScoped<ListProductSuppliersHandler>();
         services.AddScoped<RemoveProductSupplierHandler>();
+
+        // ProductPhotos
+        services.AddScoped<IProductPhotoService, ProductPhotoService>();
+        services.AddScoped<UploadProductPhotoHandler>();
+        services.AddScoped<ListProductPhotosHandler>();
+        services.AddScoped<DownloadProductPhotoHandler>();
+        services.AddScoped<DeleteProductPhotoHandler>();
 
         // Dictionaries
         services.AddScoped<IDictionaryService, DictionaryService>();

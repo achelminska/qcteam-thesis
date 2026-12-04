@@ -1,4 +1,5 @@
 using QCteam.Infrastructure;
+using QCteam.Infrastructure.Storage;
 using QCteam.Modules.Catalog;
 using QCteam.Modules.Identity;
 using QCteam.Modules.Identity.Security;
@@ -13,6 +14,11 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services.AddInfrastructure(
     builder.Configuration.GetConnectionString("Default")
     ?? throw new InvalidOperationException("Brak ConnectionStrings:Default (user-secrets)."));
+
+// katalog na zdjęcia: Storage:RootPath z konfiguracji, a bez niej folder uploads/ obok aplikacji (jest w .gitignore)
+builder.Services.AddLocalFileStorage(
+    builder.Configuration["Storage:RootPath"]
+    ?? Path.Combine(builder.Environment.ContentRootPath, "uploads"));
 
 builder.Services.AddCatalogModule();
 builder.Services.AddIdentityModule(builder.Configuration);
