@@ -28,6 +28,8 @@ public class AppDbContext : DbContext, IAppDbContext
 
     public DbSet<Specification> Specifications => Set<Specification>();
 
+    public DbSet<TemporarySpecification> TemporarySpecifications => Set<TemporarySpecification>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -126,6 +128,33 @@ public class AppDbContext : DbContext, IAppDbContext
                 t.HasCheckConstraint("CK_specifications_basis", "\"Basis\" IN ('Piece', 'Cu', 'Tu')");
             });
             entity.HasQueryFilter(s => s.DeletedAt == null);
+        });
+
+        modelBuilder.Entity<TemporarySpecification>(entity =>
+        {
+            entity.ToTable("temporary_specifications", "catalog");
+            entity.Property(t => t.SpecName).HasMaxLength(200);
+            entity.Property(t => t.Unit).IsRequired().HasMaxLength(50);
+            entity.Property(t => t.Note).HasMaxLength(500);
+            entity.Property(t => t.Min).HasPrecision(12, 3);
+            entity.Property(t => t.Max).HasPrecision(12, 3);
+            // enum zapisany jako tekst (Expired, Replaced, Cleared), pilnowany przez CHECK
+            entity.Property(t => t.EndedHow).HasConversion<string>().HasMaxLength(10);
+            entity.HasOne<Specification>().WithMany().HasForeignKey(t => t.SpecificationId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Product>().WithMany().HasForeignKey(t => t.ProductId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Category>().WithMany().HasForeignKey(t => t.CategoryId).OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(t =>
+            {
+                // jeden właściciel: produkt albo kategoria
+                t.HasCheckConstraint("CK_temporary_specifications_single_owner", "(\"ProductId\" IS NULL) <> (\"CategoryId\" IS NULL)");
+                // cel: istniejąca norma albo nazwa normy
+                t.HasCheckConstraint("CK_temporary_specifications_target", "\"SpecificationId\" IS NOT NULL OR \"SpecName\" IS NOT NULL");
+                t.HasCheckConstraint("CK_temporary_specifications_limits", "(\"Min\" IS NOT NULL OR \"Max\" IS NOT NULL) AND (\"Min\" IS NULL OR \"Max\" IS NULL OR \"Min\" <= \"Max\")");
+                // koniec i jego powód idą w parze
+                t.HasCheckConstraint("CK_temporary_specifications_ended", "(\"EndedAt\" IS NULL) = (\"EndedHow\" IS NULL)");
+                t.HasCheckConstraint("CK_temporary_specifications_ended_how", "\"EndedHow\" IS NULL OR \"EndedHow\" IN ('Expired', 'Replaced', 'Cleared')");
+            });
+            entity.HasQueryFilter(t => t.DeletedAt == null);
         });
 
         modelBuilder.Entity<User>(entity =>

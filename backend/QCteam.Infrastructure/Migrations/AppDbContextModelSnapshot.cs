@@ -376,6 +376,86 @@ namespace QCteam.Infrastructure.Migrations
                     b.ToTable("suppliers", "catalog");
                 });
 
+            modelBuilder.Entity("QCteam.Modules.Catalog.Domain.TemporarySpecification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("EndedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("EndedHow")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<DateTime>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<decimal?>("Max")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)");
+
+                    b.Property<decimal?>("Min")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<Guid?>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("SpecName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid?>("SpecificationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Unit")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("ProductId");
+
+                    b.HasIndex("SpecificationId");
+
+                    b.ToTable("temporary_specifications", "catalog", t =>
+                        {
+                            t.HasCheckConstraint("CK_temporary_specifications_ended", "(\"EndedAt\" IS NULL) = (\"EndedHow\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_temporary_specifications_ended_how", "\"EndedHow\" IS NULL OR \"EndedHow\" IN ('Expired', 'Replaced', 'Cleared')");
+
+                            t.HasCheckConstraint("CK_temporary_specifications_limits", "(\"Min\" IS NOT NULL OR \"Max\" IS NOT NULL) AND (\"Min\" IS NULL OR \"Max\" IS NULL OR \"Min\" <= \"Max\")");
+
+                            t.HasCheckConstraint("CK_temporary_specifications_single_owner", "(\"ProductId\" IS NULL) <> (\"CategoryId\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_temporary_specifications_target", "\"SpecificationId\" IS NOT NULL OR \"SpecName\" IS NOT NULL");
+                        });
+                });
+
             modelBuilder.Entity("QCteam.Modules.Identity.Domain.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -503,6 +583,24 @@ namespace QCteam.Infrastructure.Migrations
                     b.HasOne("QCteam.Modules.Catalog.Domain.Product", null)
                         .WithMany()
                         .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("QCteam.Modules.Catalog.Domain.TemporarySpecification", b =>
+                {
+                    b.HasOne("QCteam.Modules.Catalog.Domain.Category", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("QCteam.Modules.Catalog.Domain.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("QCteam.Modules.Catalog.Domain.Specification", null)
+                        .WithMany()
+                        .HasForeignKey("SpecificationId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 #pragma warning restore 612, 618

@@ -44,6 +44,11 @@ using QCteam.Modules.Catalog.Features.Specifications.DeactivateSpecification;
 using QCteam.Modules.Catalog.Features.Specifications.GetSpecification;
 using QCteam.Modules.Catalog.Features.Specifications.ListSpecifications;
 using QCteam.Modules.Catalog.Features.Specifications.UpdateSpecification;
+using QCteam.Modules.Catalog.Features.TemporarySpecifications;
+using QCteam.Modules.Catalog.Features.TemporarySpecifications.CreateTemporarySpecification;
+using QCteam.Modules.Catalog.Features.TemporarySpecifications.EndTemporarySpecification;
+using QCteam.Modules.Catalog.Features.TemporarySpecifications.GetTemporarySpecification;
+using QCteam.Modules.Catalog.Features.TemporarySpecifications.ListTemporarySpecifications;
 using QCteam.Modules.Catalog.Features.Suppliers;
 using QCteam.Modules.Catalog.Features.Suppliers.CreateSupplier;
 using QCteam.Modules.Catalog.Features.Suppliers.ActivateSupplier;
@@ -126,6 +131,13 @@ public static class CatalogModule
         services.AddScoped<UpdateSpecificationHandler>();
         services.AddScoped<DeactivateSpecificationHandler>();
         services.AddScoped<ActivateSpecificationHandler>();
+
+        // TemporarySpecifications
+        services.AddScoped<ITemporarySpecificationService, TemporarySpecificationService>();
+        services.AddScoped<CreateTemporarySpecificationHandler>();
+        services.AddScoped<GetTemporarySpecificationHandler>();
+        services.AddScoped<ListTemporarySpecificationsHandler>();
+        services.AddScoped<EndTemporarySpecificationHandler>();
 
         return services;
     }
