@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QCteam.SharedKernel.Http;
 
@@ -10,6 +11,7 @@ public class ActivateSupplierEndpoint : ApiControllerBase
 
     public ActivateSupplierEndpoint(ActivateSupplierHandler handler) => _handler = handler;
 
+    [Authorize(Roles = AuthRoles.Head)]
     [HttpPost("{id:guid}/activate")]
     public async Task<IActionResult> Activate(Guid id, CancellationToken ct)
         => ToActionResult(await _handler.HandleAsync(id, ct));

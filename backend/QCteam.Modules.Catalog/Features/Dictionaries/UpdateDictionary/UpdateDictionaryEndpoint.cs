@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QCteam.SharedKernel.Http;
 
@@ -10,6 +11,7 @@ public class UpdateDictionaryEndpoint : ApiControllerBase
 
     public UpdateDictionaryEndpoint(UpdateDictionaryHandler handler) => _handler = handler;
 
+    [Authorize(Roles = AuthRoles.Head)]
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<DictionaryResponse>> Update(Guid id, DictionaryRequest request, CancellationToken ct)
         => ToActionResult(await _handler.HandleAsync(id, request, ct));

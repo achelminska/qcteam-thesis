@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using QCteam.SharedKernel.Http;
@@ -11,6 +12,7 @@ public class AddProductSupplierEndpoint : ApiControllerBase
 
     public AddProductSupplierEndpoint(AddProductSupplierHandler handler) => _handler = handler;
 
+    [Authorize(Roles = AuthRoles.Head)]
     [HttpPost]
     [ProducesResponseType(typeof(ProductSupplierResponse), StatusCodes.Status201Created)]
     public async Task<ActionResult<ProductSupplierResponse>> Add(Guid productId, ProductSupplierRequest request, CancellationToken ct)

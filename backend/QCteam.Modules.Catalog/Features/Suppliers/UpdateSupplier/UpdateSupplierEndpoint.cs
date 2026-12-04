@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QCteam.SharedKernel.Http;
 
@@ -10,6 +11,7 @@ public class UpdateSupplierEndpoint : ApiControllerBase
 
     public UpdateSupplierEndpoint(UpdateSupplierHandler handler) => _handler = handler;
 
+    [Authorize(Roles = AuthRoles.Head)]
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<SupplierResponse>> Update(Guid id, SupplierRequest request, CancellationToken ct)
         => ToActionResult(await _handler.HandleAsync(id, request, ct));

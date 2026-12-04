@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using QCteam.SharedKernel.Http;
@@ -11,6 +12,7 @@ public class CreateDictionaryEndpoint : ApiControllerBase
 
     public CreateDictionaryEndpoint(CreateDictionaryHandler handler) => _handler = handler;
 
+    [Authorize(Roles = AuthRoles.Head)]
     [HttpPost]
     [ProducesResponseType(typeof(DictionaryResponse), StatusCodes.Status201Created)]
     public async Task<ActionResult<DictionaryResponse>> Create(DictionaryRequest request, CancellationToken ct)

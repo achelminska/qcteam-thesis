@@ -16,16 +16,23 @@ public static class DevelopmentSeeder
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
 
-        const string email = "admin@qcteam.local";
+        await EnsureUserAsync(db, hasher, "admin@qcteam.local", "Admin", "QCteam", UserRole.Head, adminPassword);
+        await EnsureUserAsync(db, hasher, "controller@qcteam.local", "Controller", "QCteam", UserRole.Controller, adminPassword);
+    }
+
+    // Konto testowe do Swaggera: Head może zapisywać w katalogu, Controller tylko czytać (403 przy zapisie).
+    private static async Task EnsureUserAsync(AppDbContext db, IPasswordHasher hasher, string email,
+        string firstName, string lastName, UserRole role, string password)
+    {
         if (await db.Users.AnyAsync(u => u.Email == email)) return;
 
         db.Users.Add(new User
         {
             Email = email,
-            FirstName = "Admin",
-            LastName = "QCteam",
-            Role = UserRole.Head,
-            PasswordHash = hasher.HashPassword(adminPassword)
+            FirstName = firstName,
+            LastName = lastName,
+            Role = role,
+            PasswordHash = hasher.HashPassword(password)
         });
         await db.SaveChangesAsync();
     }

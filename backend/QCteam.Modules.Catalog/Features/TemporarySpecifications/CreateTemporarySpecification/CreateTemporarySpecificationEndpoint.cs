@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using QCteam.SharedKernel.Http;
@@ -11,6 +12,7 @@ public class CreateTemporarySpecificationEndpoint : ApiControllerBase
 
     public CreateTemporarySpecificationEndpoint(CreateTemporarySpecificationHandler handler) => _handler = handler;
 
+    [Authorize(Roles = AuthRoles.Head)]
     [HttpPost]
     [ProducesResponseType(typeof(TemporarySpecificationResponse), StatusCodes.Status201Created)]
     public async Task<ActionResult<TemporarySpecificationResponse>> Create(TemporarySpecificationRequest request, CancellationToken ct)

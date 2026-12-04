@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QCteam.SharedKernel.Http;
 using Microsoft.AspNetCore.Http;
@@ -11,6 +12,7 @@ public class CreateSupplierEndpoint : ApiControllerBase
 
     public CreateSupplierEndpoint(CreateSupplierHandler handler) => _handler = handler;
 
+    [Authorize(Roles = AuthRoles.Head)]
     [HttpPost]
     [ProducesResponseType(typeof(SupplierResponse), StatusCodes.Status201Created)]
     public async Task<ActionResult<SupplierResponse>> Create(SupplierRequest request, CancellationToken ct)

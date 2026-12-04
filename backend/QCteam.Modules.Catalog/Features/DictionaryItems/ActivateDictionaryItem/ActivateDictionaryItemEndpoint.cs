@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QCteam.SharedKernel.Http;
 
@@ -10,6 +11,7 @@ public class ActivateDictionaryItemEndpoint : ApiControllerBase
 
     public ActivateDictionaryItemEndpoint(ActivateDictionaryItemHandler handler) => _handler = handler;
 
+    [Authorize(Roles = AuthRoles.Head)]
     [HttpPost("{itemId:guid}/activate")]
     public async Task<IActionResult> Activate(Guid dictionaryId, Guid itemId, CancellationToken ct)
         => ToActionResult(await _handler.HandleAsync(dictionaryId, itemId, ct));

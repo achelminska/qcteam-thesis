@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using QCteam.SharedKernel.Http;
@@ -11,6 +12,7 @@ public class UploadProductPhotoEndpoint : ApiControllerBase
 
     public UploadProductPhotoEndpoint(UploadProductPhotoHandler handler) => _handler = handler;
 
+    [Authorize(Roles = AuthRoles.Head)]
     [HttpPost]
     [Consumes("multipart/form-data")]
     [ProducesResponseType(typeof(ProductPhotoResponse), StatusCodes.Status201Created)]

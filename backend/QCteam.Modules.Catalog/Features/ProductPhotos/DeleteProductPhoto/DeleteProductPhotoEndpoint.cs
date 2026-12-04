@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QCteam.SharedKernel.Http;
 
@@ -10,6 +11,7 @@ public class DeleteProductPhotoEndpoint : ApiControllerBase
 
     public DeleteProductPhotoEndpoint(DeleteProductPhotoHandler handler) => _handler = handler;
 
+    [Authorize(Roles = AuthRoles.Head)]
     [HttpDelete("{photoId:guid}")]
     public async Task<IActionResult> Delete(Guid productId, Guid photoId, CancellationToken ct)
         => ToActionResult(await _handler.HandleAsync(productId, photoId, ct));

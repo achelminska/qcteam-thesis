@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QCteam.SharedKernel.Http;
 
@@ -10,6 +11,7 @@ public class RemoveProductSupplierEndpoint : ApiControllerBase
 
     public RemoveProductSupplierEndpoint(RemoveProductSupplierHandler handler) => _handler = handler;
 
+    [Authorize(Roles = AuthRoles.Head)]
     [HttpDelete("{supplierId:guid}")]
     public async Task<IActionResult> Remove(Guid productId, Guid supplierId, CancellationToken ct)
         => ToActionResult(await _handler.HandleAsync(productId, supplierId, ct));

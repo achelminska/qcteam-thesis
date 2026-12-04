@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using QCteam.SharedKernel.Http;
 
@@ -10,6 +11,7 @@ public class UpdateDefectTypeEndpoint : ApiControllerBase
 
     public UpdateDefectTypeEndpoint(UpdateDefectTypeHandler handler) => _handler = handler;
 
+    [Authorize(Roles = AuthRoles.Head)]
     [HttpPut("{id:guid}")]
     public async Task<ActionResult<DefectTypeResponse>> Update(Guid id, DefectTypeRequest request, CancellationToken ct)
         => ToActionResult(await _handler.HandleAsync(id, request, ct));

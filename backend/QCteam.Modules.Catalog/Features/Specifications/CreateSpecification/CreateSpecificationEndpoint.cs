@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using QCteam.SharedKernel.Http;
@@ -11,6 +12,7 @@ public class CreateSpecificationEndpoint : ApiControllerBase
 
     public CreateSpecificationEndpoint(CreateSpecificationHandler handler) => _handler = handler;
 
+    [Authorize(Roles = AuthRoles.Head)]
     [HttpPost]
     [ProducesResponseType(typeof(SpecificationResponse), StatusCodes.Status201Created)]
     public async Task<ActionResult<SpecificationResponse>> Create(SpecificationRequest request, CancellationToken ct)
