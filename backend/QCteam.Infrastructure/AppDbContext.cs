@@ -26,6 +26,8 @@ public class AppDbContext : DbContext, IAppDbContext
 
     public DbSet<DefectType> DefectTypes => Set<DefectType>();
 
+    public DbSet<Specification> Specifications => Set<Specification>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -102,6 +104,28 @@ public class AppDbContext : DbContext, IAppDbContext
             // usterka jest ogólna albo przypisana do kategorii albo do produktu, nigdy do obu (zabezpieczenie w bazie)
             entity.ToTable(t => t.HasCheckConstraint("CK_defect_types_single_scope", "\"CategoryId\" IS NULL OR \"ProductId\" IS NULL"));
             entity.HasQueryFilter(d => d.DeletedAt == null);
+        });
+
+        modelBuilder.Entity<Specification>(entity =>
+        {
+            entity.ToTable("specifications", "catalog");
+            entity.Property(s => s.Name).IsRequired().HasMaxLength(200);
+            entity.Property(s => s.Unit).IsRequired().HasMaxLength(50);
+            // enum zapisany jako tekst (Piece, Cu, Tu), pilnowany przez CHECK
+            entity.Property(s => s.Basis).HasConversion<string>().HasMaxLength(10);
+            entity.Property(s => s.Min).HasPrecision(12, 3);
+            entity.Property(s => s.Max).HasPrecision(12, 3);
+            entity.HasOne<Product>().WithMany().HasForeignKey(s => s.ProductId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Category>().WithMany().HasForeignKey(s => s.CategoryId).OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(t =>
+            {
+                // norma należy do produktu ALBO do kategorii (dokładnie jedno z dwóch)
+                t.HasCheckConstraint("CK_specifications_single_owner", "(\"ProductId\" IS NULL) <> (\"CategoryId\" IS NULL)");
+                // co najmniej jedna granica, a gdy są obie, min nie jest większe od max
+                t.HasCheckConstraint("CK_specifications_limits", "(\"Min\" IS NOT NULL OR \"Max\" IS NOT NULL) AND (\"Min\" IS NULL OR \"Max\" IS NULL OR \"Min\" <= \"Max\")");
+                t.HasCheckConstraint("CK_specifications_basis", "\"Basis\" IN ('Piece', 'Cu', 'Tu')");
+            });
+            entity.HasQueryFilter(s => s.DeletedAt == null);
         });
 
         modelBuilder.Entity<User>(entity =>

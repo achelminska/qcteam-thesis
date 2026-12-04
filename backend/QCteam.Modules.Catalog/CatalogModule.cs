@@ -37,6 +37,13 @@ using QCteam.Modules.Catalog.Features.Products.DeactivateProduct;
 using QCteam.Modules.Catalog.Features.Products.GetProduct;
 using QCteam.Modules.Catalog.Features.Products.ListProducts;
 using QCteam.Modules.Catalog.Features.Products.UpdateProduct;
+using QCteam.Modules.Catalog.Features.Specifications;
+using QCteam.Modules.Catalog.Features.Specifications.ActivateSpecification;
+using QCteam.Modules.Catalog.Features.Specifications.CreateSpecification;
+using QCteam.Modules.Catalog.Features.Specifications.DeactivateSpecification;
+using QCteam.Modules.Catalog.Features.Specifications.GetSpecification;
+using QCteam.Modules.Catalog.Features.Specifications.ListSpecifications;
+using QCteam.Modules.Catalog.Features.Specifications.UpdateSpecification;
 using QCteam.Modules.Catalog.Features.Suppliers;
 using QCteam.Modules.Catalog.Features.Suppliers.CreateSupplier;
 using QCteam.Modules.Catalog.Features.Suppliers.ActivateSupplier;
@@ -110,6 +117,15 @@ public static class CatalogModule
         services.AddScoped<UpdateDefectTypeHandler>();
         services.AddScoped<DeactivateDefectTypeHandler>();
         services.AddScoped<ActivateDefectTypeHandler>();
+
+        // Specifications
+        services.AddScoped<ISpecificationService, SpecificationService>();
+        services.AddScoped<CreateSpecificationHandler>();
+        services.AddScoped<GetSpecificationHandler>();
+        services.AddScoped<ListSpecificationsHandler>();
+        services.AddScoped<UpdateSpecificationHandler>();
+        services.AddScoped<DeactivateSpecificationHandler>();
+        services.AddScoped<ActivateSpecificationHandler>();
 
         return services;
     }
