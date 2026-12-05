@@ -1,29 +1,25 @@
 using Microsoft.Extensions.DependencyInjection;
 using QCteam.Modules.Catalog.Features.Categories;
-using QCteam.Modules.Catalog.Features.Categories.ActivateCategory;
+using QCteam.Modules.Catalog.Features.Categories.SetCategoryActive;
 using QCteam.Modules.Catalog.Features.Categories.CreateCategory;
-using QCteam.Modules.Catalog.Features.Categories.DeactivateCategory;
 using QCteam.Modules.Catalog.Features.Categories.GetCategory;
 using QCteam.Modules.Catalog.Features.Categories.ListCategories;
 using QCteam.Modules.Catalog.Features.Categories.UpdateCategory;
 using QCteam.Modules.Catalog.Features.DefectTypes;
-using QCteam.Modules.Catalog.Features.DefectTypes.ActivateDefectType;
+using QCteam.Modules.Catalog.Features.DefectTypes.SetDefectTypeActive;
 using QCteam.Modules.Catalog.Features.DefectTypes.CreateDefectType;
-using QCteam.Modules.Catalog.Features.DefectTypes.DeactivateDefectType;
 using QCteam.Modules.Catalog.Features.DefectTypes.GetDefectType;
 using QCteam.Modules.Catalog.Features.DefectTypes.ListDefectTypes;
 using QCteam.Modules.Catalog.Features.DefectTypes.UpdateDefectType;
 using QCteam.Modules.Catalog.Features.Dictionaries;
-using QCteam.Modules.Catalog.Features.Dictionaries.ActivateDictionary;
+using QCteam.Modules.Catalog.Features.Dictionaries.SetDictionaryActive;
 using QCteam.Modules.Catalog.Features.Dictionaries.CreateDictionary;
-using QCteam.Modules.Catalog.Features.Dictionaries.DeactivateDictionary;
 using QCteam.Modules.Catalog.Features.Dictionaries.GetDictionary;
 using QCteam.Modules.Catalog.Features.Dictionaries.ListDictionaries;
 using QCteam.Modules.Catalog.Features.Dictionaries.UpdateDictionary;
 using QCteam.Modules.Catalog.Features.DictionaryItems;
-using QCteam.Modules.Catalog.Features.DictionaryItems.ActivateDictionaryItem;
+using QCteam.Modules.Catalog.Features.DictionaryItems.SetDictionaryItemActive;
 using QCteam.Modules.Catalog.Features.DictionaryItems.CreateDictionaryItem;
-using QCteam.Modules.Catalog.Features.DictionaryItems.DeactivateDictionaryItem;
 using QCteam.Modules.Catalog.Features.DictionaryItems.ListDictionaryItems;
 using QCteam.Modules.Catalog.Features.DictionaryItems.UpdateDictionaryItem;
 using QCteam.Modules.Catalog.Features.ProductPhotos;
@@ -36,16 +32,14 @@ using QCteam.Modules.Catalog.Features.ProductSuppliers.AddProductSupplier;
 using QCteam.Modules.Catalog.Features.ProductSuppliers.ListProductSuppliers;
 using QCteam.Modules.Catalog.Features.ProductSuppliers.RemoveProductSupplier;
 using QCteam.Modules.Catalog.Features.Products;
-using QCteam.Modules.Catalog.Features.Products.ActivateProduct;
+using QCteam.Modules.Catalog.Features.Products.SetProductActive;
 using QCteam.Modules.Catalog.Features.Products.CreateProduct;
-using QCteam.Modules.Catalog.Features.Products.DeactivateProduct;
 using QCteam.Modules.Catalog.Features.Products.GetProduct;
 using QCteam.Modules.Catalog.Features.Products.ListProducts;
 using QCteam.Modules.Catalog.Features.Products.UpdateProduct;
 using QCteam.Modules.Catalog.Features.Specifications;
-using QCteam.Modules.Catalog.Features.Specifications.ActivateSpecification;
+using QCteam.Modules.Catalog.Features.Specifications.SetSpecificationActive;
 using QCteam.Modules.Catalog.Features.Specifications.CreateSpecification;
-using QCteam.Modules.Catalog.Features.Specifications.DeactivateSpecification;
 using QCteam.Modules.Catalog.Features.Specifications.GetSpecification;
 using QCteam.Modules.Catalog.Features.Specifications.ListSpecifications;
 using QCteam.Modules.Catalog.Features.Specifications.UpdateSpecification;
@@ -56,8 +50,7 @@ using QCteam.Modules.Catalog.Features.TemporarySpecifications.GetTemporarySpecif
 using QCteam.Modules.Catalog.Features.TemporarySpecifications.ListTemporarySpecifications;
 using QCteam.Modules.Catalog.Features.Suppliers;
 using QCteam.Modules.Catalog.Features.Suppliers.CreateSupplier;
-using QCteam.Modules.Catalog.Features.Suppliers.ActivateSupplier;
-using QCteam.Modules.Catalog.Features.Suppliers.DeactivateSupplier;
+using QCteam.Modules.Catalog.Features.Suppliers.SetSupplierActive;
 using QCteam.Modules.Catalog.Features.Suppliers.GetSupplier;
 using QCteam.Modules.Catalog.Features.Suppliers.ListSuppliers;
 using QCteam.Modules.Catalog.Features.Suppliers.UpdateSupplier;
@@ -75,8 +68,7 @@ public static class CatalogModule
         services.AddScoped<GetSupplierHandler>();
         services.AddScoped<ListSuppliersHandler>();
         services.AddScoped<UpdateSupplierHandler>();
-        services.AddScoped<DeactivateSupplierHandler>();
-        services.AddScoped<ActivateSupplierHandler>();
+        services.AddScoped<SetSupplierActiveHandler>();
 
         // Categories
         services.AddScoped<ICategoryService, CategoryService>();
@@ -84,8 +76,7 @@ public static class CatalogModule
         services.AddScoped<GetCategoryHandler>();
         services.AddScoped<ListCategoriesHandler>();
         services.AddScoped<UpdateCategoryHandler>();
-        services.AddScoped<DeactivateCategoryHandler>();
-        services.AddScoped<ActivateCategoryHandler>();
+        services.AddScoped<SetCategoryActiveHandler>();
 
         // Products
         services.AddScoped<IProductService, ProductService>();
@@ -93,8 +84,7 @@ public static class CatalogModule
         services.AddScoped<GetProductHandler>();
         services.AddScoped<ListProductsHandler>();
         services.AddScoped<UpdateProductHandler>();
-        services.AddScoped<DeactivateProductHandler>();
-        services.AddScoped<ActivateProductHandler>();
+        services.AddScoped<SetProductActiveHandler>();
 
         // ProductSuppliers
         services.AddScoped<IProductSupplierService, ProductSupplierService>();
@@ -115,16 +105,14 @@ public static class CatalogModule
         services.AddScoped<GetDictionaryHandler>();
         services.AddScoped<ListDictionariesHandler>();
         services.AddScoped<UpdateDictionaryHandler>();
-        services.AddScoped<DeactivateDictionaryHandler>();
-        services.AddScoped<ActivateDictionaryHandler>();
+        services.AddScoped<SetDictionaryActiveHandler>();
 
         // DictionaryItems
         services.AddScoped<IDictionaryItemService, DictionaryItemService>();
         services.AddScoped<CreateDictionaryItemHandler>();
         services.AddScoped<ListDictionaryItemsHandler>();
         services.AddScoped<UpdateDictionaryItemHandler>();
-        services.AddScoped<DeactivateDictionaryItemHandler>();
-        services.AddScoped<ActivateDictionaryItemHandler>();
+        services.AddScoped<SetDictionaryItemActiveHandler>();
 
         // DefectTypes
         services.AddScoped<IDefectTypeService, DefectTypeService>();
@@ -132,8 +120,7 @@ public static class CatalogModule
         services.AddScoped<GetDefectTypeHandler>();
         services.AddScoped<ListDefectTypesHandler>();
         services.AddScoped<UpdateDefectTypeHandler>();
-        services.AddScoped<DeactivateDefectTypeHandler>();
-        services.AddScoped<ActivateDefectTypeHandler>();
+        services.AddScoped<SetDefectTypeActiveHandler>();
 
         // Specifications
         services.AddScoped<ISpecificationService, SpecificationService>();
@@ -141,8 +128,7 @@ public static class CatalogModule
         services.AddScoped<GetSpecificationHandler>();
         services.AddScoped<ListSpecificationsHandler>();
         services.AddScoped<UpdateSpecificationHandler>();
-        services.AddScoped<DeactivateSpecificationHandler>();
-        services.AddScoped<ActivateSpecificationHandler>();
+        services.AddScoped<SetSpecificationActiveHandler>();
 
         // TemporarySpecifications
         services.AddScoped<ITemporarySpecificationService, TemporarySpecificationService>();
