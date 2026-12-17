@@ -12,7 +12,7 @@ public class UpdateCategoryHandlerTests
         var handler = new UpdateCategoryHandler(fake);
         var request = new CategoryRequest("Warzywa", null, 2);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), request, CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), request);
 
         Assert.True(result.IsSuccess);
         Assert.Equal("Warzywa", result.Value!.Name);
@@ -26,7 +26,7 @@ public class UpdateCategoryHandlerTests
         var handler = new UpdateCategoryHandler(fake);
         var request = new CategoryRequest("", null, 0);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), request, CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), request);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("name_required", result.Error!.Code);
@@ -40,7 +40,7 @@ public class UpdateCategoryHandlerTests
         var handler = new UpdateCategoryHandler(fake);
         var request = new CategoryRequest(new string('A', 201), null, 0);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), request, CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), request);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("name_too_long", result.Error!.Code);

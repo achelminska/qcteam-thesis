@@ -13,6 +13,6 @@ public class EndTemporarySpecificationEndpoint : ApiControllerBase
 
     [Authorize(Roles = AuthRoles.Head)]
     [HttpPost("{id:guid}/end")]
-    public async Task<IActionResult> End(Guid id, CancellationToken ct)
-        => ToActionResult(await _handler.HandleAsync(id, ct));
+    public async Task<IActionResult> End(Guid id)
+        => ToActionResult(await _handler.HandleAsync(id));
 }

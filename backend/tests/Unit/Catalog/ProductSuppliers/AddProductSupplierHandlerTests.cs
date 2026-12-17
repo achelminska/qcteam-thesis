@@ -12,7 +12,7 @@ public class AddProductSupplierHandlerTests
         var handler = new AddProductSupplierHandler(fake);
         var supplierId = Guid.NewGuid();
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), new ProductSupplierRequest(supplierId), CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), new ProductSupplierRequest(supplierId));
 
         Assert.True(result.IsSuccess);
         Assert.Equal(supplierId, result.Value!.SupplierId);
@@ -25,7 +25,7 @@ public class AddProductSupplierHandlerTests
         var fake = new FakeProductSupplierService();
         var handler = new AddProductSupplierHandler(fake);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), new ProductSupplierRequest(Guid.Empty), CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), new ProductSupplierRequest(Guid.Empty));
 
         Assert.False(result.IsSuccess);
         Assert.Equal("supplier_required", result.Error!.Code);

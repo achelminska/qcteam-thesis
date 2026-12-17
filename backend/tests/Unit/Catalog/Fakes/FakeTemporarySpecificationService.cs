@@ -7,7 +7,7 @@ public class FakeTemporarySpecificationService : ITemporarySpecificationService
 {
     public bool CreateCalled { get; private set; }
 
-    public Task<Result<TemporarySpecificationResponse>> CreateAsync(TemporarySpecificationRequest request, CancellationToken ct)
+    public Task<Result<TemporarySpecificationResponse>> CreateAsync(TemporarySpecificationRequest request)
     {
         CreateCalled = true;
         return Task.FromResult<Result<TemporarySpecificationResponse>>(new TemporarySpecificationResponse(
@@ -22,9 +22,9 @@ public class FakeTemporarySpecificationService : ITemporarySpecificationService
     public Task<Result<List<TemporarySpecificationResponse>>> ListAsync(Guid? productId, Guid? categoryId, bool includeEnded, CancellationToken ct)
         => throw new NotImplementedException();
 
-    public Task<Result> EndAsync(Guid id, CancellationToken ct)
+    public Task<Result> EndAsync(Guid id)
         => throw new NotImplementedException();
 
-    public Task ExpireOverdueAsync(CancellationToken ct)
+    public Task ExpireOverdueAsync()
         => throw new NotImplementedException();
 }

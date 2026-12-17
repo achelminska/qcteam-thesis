@@ -15,9 +15,9 @@ public class CreateSupplierEndpoint : ApiControllerBase
     [Authorize(Roles = AuthRoles.Head)]
     [HttpPost]
     [ProducesResponseType(typeof(SupplierResponse), StatusCodes.Status201Created)]
-    public async Task<ActionResult<SupplierResponse>> Create(SupplierRequest request, CancellationToken ct)
+    public async Task<ActionResult<SupplierResponse>> Create(SupplierRequest request)
     {
-        var result = await _handler.HandleAsync(request, ct);
+        var result = await _handler.HandleAsync(request);
         
         if (!result.IsSuccess)
             return Problem(result.Error!);

@@ -13,6 +13,6 @@ public class UpdateCategoryEndpoint : ApiControllerBase
 
     [Authorize(Roles = AuthRoles.Head)]
     [HttpPut("{id:guid}")]
-    public async Task<ActionResult<CategoryResponse>> Update(Guid id, CategoryRequest request, CancellationToken ct)
-        => ToActionResult(await _handler.HandleAsync(id, request, ct));
+    public async Task<ActionResult<CategoryResponse>> Update(Guid id, CategoryRequest request)
+        => ToActionResult(await _handler.HandleAsync(id, request));
 }

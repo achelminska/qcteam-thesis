@@ -8,13 +8,13 @@ public class FakeSpecificationService : ISpecificationService
     public bool CreateCalled { get; private set; }
     public bool UpdateCalled { get; private set; }
 
-    public Task<Result<SpecificationResponse>> CreateAsync(SpecificationRequest request, CancellationToken ct)
+    public Task<Result<SpecificationResponse>> CreateAsync(SpecificationRequest request)
     {
         CreateCalled = true;
         return Task.FromResult<Result<SpecificationResponse>>(ToResponse(request));
     }
 
-    public Task<Result<SpecificationResponse>> UpdateAsync(Guid id, SpecificationRequest request, CancellationToken ct)
+    public Task<Result<SpecificationResponse>> UpdateAsync(Guid id, SpecificationRequest request)
     {
         UpdateCalled = true;
         return Task.FromResult<Result<SpecificationResponse>>(ToResponse(request));
@@ -26,10 +26,10 @@ public class FakeSpecificationService : ISpecificationService
     public Task<Result<List<SpecificationResponse>>> ListAsync(Guid? productId, Guid? categoryId, bool includeInactive, CancellationToken ct)
         => throw new NotImplementedException();
 
-    public Task<Result> DeactivateAsync(Guid id, CancellationToken ct)
+    public Task<Result> DeactivateAsync(Guid id)
         => throw new NotImplementedException();
 
-    public Task<Result> ActivateAsync(Guid id, CancellationToken ct)
+    public Task<Result> ActivateAsync(Guid id)
         => throw new NotImplementedException();
 
     private static SpecificationResponse ToResponse(SpecificationRequest r) => new(

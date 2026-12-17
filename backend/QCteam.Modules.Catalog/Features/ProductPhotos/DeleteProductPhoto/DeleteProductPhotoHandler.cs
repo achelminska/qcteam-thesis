@@ -8,6 +8,6 @@ public class DeleteProductPhotoHandler
 
     public DeleteProductPhotoHandler(IProductPhotoService service) => _service = service;
 
-    public Task<Result> HandleAsync(Guid productId, Guid photoId, CancellationToken ct)
-        => _service.DeleteAsync(productId, photoId, ct);
+    public Task<Result> HandleAsync(Guid productId, Guid photoId)
+        => _service.DeleteAsync(productId, photoId);
 }

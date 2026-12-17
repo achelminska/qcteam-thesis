@@ -13,6 +13,6 @@ public class DeleteProductPhotoEndpoint : ApiControllerBase
 
     [Authorize(Roles = AuthRoles.Head)]
     [HttpDelete("{photoId:guid}")]
-    public async Task<IActionResult> Delete(Guid productId, Guid photoId, CancellationToken ct)
-        => ToActionResult(await _handler.HandleAsync(productId, photoId, ct));
+    public async Task<IActionResult> Delete(Guid productId, Guid photoId)
+        => ToActionResult(await _handler.HandleAsync(productId, photoId));
 }

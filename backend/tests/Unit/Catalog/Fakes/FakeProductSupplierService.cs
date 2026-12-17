@@ -7,7 +7,7 @@ public class FakeProductSupplierService : IProductSupplierService
 {
     public bool AddCalled { get; private set; }
 
-    public Task<Result<ProductSupplierResponse>> AddAsync(Guid productId, ProductSupplierRequest request, CancellationToken ct)
+    public Task<Result<ProductSupplierResponse>> AddAsync(Guid productId, ProductSupplierRequest request)
     {
         AddCalled = true;
         return Task.FromResult<Result<ProductSupplierResponse>>(new ProductSupplierResponse(
@@ -17,6 +17,6 @@ public class FakeProductSupplierService : IProductSupplierService
     public Task<Result<List<ProductSupplierResponse>>> ListAsync(Guid productId, CancellationToken ct)
         => throw new NotImplementedException();
 
-    public Task<Result> RemoveAsync(Guid productId, Guid supplierId, CancellationToken ct)
+    public Task<Result> RemoveAsync(Guid productId, Guid supplierId)
         => throw new NotImplementedException();
 }

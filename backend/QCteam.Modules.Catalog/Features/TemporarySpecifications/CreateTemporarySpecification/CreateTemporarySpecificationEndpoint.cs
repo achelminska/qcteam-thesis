@@ -15,9 +15,9 @@ public class CreateTemporarySpecificationEndpoint : ApiControllerBase
     [Authorize(Roles = AuthRoles.Head)]
     [HttpPost]
     [ProducesResponseType(typeof(TemporarySpecificationResponse), StatusCodes.Status201Created)]
-    public async Task<ActionResult<TemporarySpecificationResponse>> Create(TemporarySpecificationRequest request, CancellationToken ct)
+    public async Task<ActionResult<TemporarySpecificationResponse>> Create(TemporarySpecificationRequest request)
     {
-        var result = await _handler.HandleAsync(request, ct);
+        var result = await _handler.HandleAsync(request);
 
         if (!result.IsSuccess)
             return Problem(result.Error!);

@@ -18,7 +18,7 @@ public class CreateDefectTypeHandlerTests
         var fake = new FakeDefectTypeService();
         var handler = new CreateDefectTypeHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest(), CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest());
 
         Assert.True(result.IsSuccess);
         Assert.Equal("Uszkodzenia mechaniczne", result.Value!.Name);
@@ -31,7 +31,7 @@ public class CreateDefectTypeHandlerTests
         var fake = new FakeDefectTypeService();
         var handler = new CreateDefectTypeHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { CategoryId = Guid.NewGuid() }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { CategoryId = Guid.NewGuid() });
 
         Assert.True(result.IsSuccess);
         Assert.True(fake.CreateCalled);
@@ -43,7 +43,7 @@ public class CreateDefectTypeHandlerTests
         var fake = new FakeDefectTypeService();
         var handler = new CreateDefectTypeHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { Name = "  " }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { Name = "  " });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("name_required", result.Error!.Code);
@@ -56,7 +56,7 @@ public class CreateDefectTypeHandlerTests
         var fake = new FakeDefectTypeService();
         var handler = new CreateDefectTypeHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { Name = new string('A', 201) }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { Name = new string('A', 201) });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("name_too_long", result.Error!.Code);
@@ -69,7 +69,7 @@ public class CreateDefectTypeHandlerTests
         var fake = new FakeDefectTypeService();
         var handler = new CreateDefectTypeHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { Tolerance = -1m }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { Tolerance = -1m });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("tolerance_invalid", result.Error!.Code);
@@ -83,7 +83,7 @@ public class CreateDefectTypeHandlerTests
         var handler = new CreateDefectTypeHandler(fake);
         var request = ValidRequest() with { CategoryId = Guid.NewGuid(), ProductId = Guid.NewGuid() };
 
-        var result = await handler.HandleAsync(request, CancellationToken.None);
+        var result = await handler.HandleAsync(request);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("defect_scope_conflict", result.Error!.Code);

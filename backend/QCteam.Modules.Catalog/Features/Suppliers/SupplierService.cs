@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using System.Linq.Expressions;
 using QCteam.Modules.Catalog.Domain;
 using QCteam.SharedKernel;
 
@@ -10,7 +11,7 @@ public class SupplierService : ISupplierService
 
     public SupplierService(IAppDbContext db) => _db = db;
 
-    public async Task<Result<SupplierResponse>> CreateAsync(SupplierRequest request, CancellationToken ct)
+    public async Task<Result<SupplierResponse>> CreateAsync(SupplierRequest request)
     {
         var supplier = new Supplier
         {
@@ -22,7 +23,7 @@ public class SupplierService : ISupplierService
         };
 
         _db.Set<Supplier>().Add(supplier);
-        await _db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync();
 
         return ToResponse(supplier);
     }
@@ -53,14 +54,17 @@ public class SupplierService : ISupplierService
                 .ToLower().Contains(term));
         }
 
-        var suppliers = await query.OrderBy(s => s.Name).ToListAsync(ct);
+        var suppliers = await query
+        .OrderBy(s => s.Name)
+        .Select(s => new SupplierResponse(s.Id, s.Name, s.ContactPerson, s.Email, s.Phone, s.Address, s.IsActive, s.CreatedAt, s.UpdatedAt, s.DeletedAt))
+        .ToListAsync(ct);
 
-        return suppliers.Select(ToResponse).ToList();
+        return suppliers;
     }
 
-    public async Task<Result<SupplierResponse>> UpdateAsync(Guid id, SupplierRequest request, CancellationToken ct)
+    public async Task<Result<SupplierResponse>> UpdateAsync(Guid id, SupplierRequest request)
     {
-        var supplier = await _db.Set<Supplier>().FirstOrDefaultAsync(s => s.Id == id, ct);
+        var supplier = await _db.Set<Supplier>().FirstOrDefaultAsync(s => s.Id == id);
 
         if (supplier is null)
             return Error.NotFound("supplier_not_found", "Nie ma takiego dostawcy.");
@@ -71,33 +75,39 @@ public class SupplierService : ISupplierService
         supplier.Phone = request.Phone;
         supplier.Address = request.Address;
 
-        await _db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync();
 
         return ToResponse(supplier);
     }
 
-    public Task<Result> DeactivateAsync(Guid id, CancellationToken ct)
-        => SetActiveAsync(id, false, ct);
+    public Task<Result> DeactivateAsync(Guid id)
+        => SetActiveAsync(id, false);
 
-    public Task<Result> ActivateAsync(Guid id, CancellationToken ct)
-        => SetActiveAsync(id, true, ct);
+    public Task<Result> ActivateAsync(Guid id)
+        => SetActiveAsync(id, true);
 
     // Dezaktywacja zamiast usuwania: rekord zostaje w bazie i w historii raportów, znika tylko z list wyboru.
-    private async Task<Result> SetActiveAsync(Guid id, bool isActive, CancellationToken ct)
+    private async Task<Result> SetActiveAsync(Guid id, bool isActive)
     {
-        var supplier = await _db.Set<Supplier>().FirstOrDefaultAsync(s => s.Id == id, ct);
+        var supplier = await _db.Set<Supplier>().FirstOrDefaultAsync(s => s.Id == id);
 
         if (supplier is null)
             return Error.NotFound("supplier_not_found", "Nie ma takiego dostawcy.");
 
         supplier.IsActive = isActive;
 
-        await _db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync();
 
         return Result.Success();
     }
 
-    private static SupplierResponse ToResponse(Supplier s) => new(
+    /* private static SupplierResponse ToResponse(Supplier s) => new(
         s.Id, s.Name, s.ContactPerson, s.Email, s.Phone, s.Address,
+        s.IsActive, s.CreatedAt, s.UpdatedAt, s.DeletedAt); */
+
+    private static readonly Expression<Func<Supplier, SupplierResponse>> ToResponseExpr = s => new SupplierResponse(
+        s.Id, s.Name, s.ContactPerson, s.Email, s.Phone, s.Address, 
         s.IsActive, s.CreatedAt, s.UpdatedAt, s.DeletedAt);
+
+    private static readonly Func<Supplier, SupplierResponse> ToResponse = ToResponseExpr.Compile();
 }

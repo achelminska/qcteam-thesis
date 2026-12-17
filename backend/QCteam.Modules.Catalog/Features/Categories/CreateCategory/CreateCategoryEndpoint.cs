@@ -15,9 +15,9 @@ public class CreateCategoryEndpoint : ApiControllerBase
     [Authorize(Roles = AuthRoles.Head)]
     [HttpPost]
     [ProducesResponseType(typeof(CategoryResponse), StatusCodes.Status201Created)]
-    public async Task<ActionResult<CategoryResponse>> Create(CategoryRequest request, CancellationToken ct)
+    public async Task<ActionResult<CategoryResponse>> Create(CategoryRequest request)
     {
-        var result = await _handler.HandleAsync(request, ct);
+        var result = await _handler.HandleAsync(request);
 
         if (!result.IsSuccess)
             return Problem(result.Error!);

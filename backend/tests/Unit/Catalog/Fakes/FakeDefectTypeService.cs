@@ -8,13 +8,13 @@ public class FakeDefectTypeService : IDefectTypeService
     public bool CreateCalled { get; private set; }
     public bool UpdateCalled { get; private set; }
 
-    public Task<Result<DefectTypeResponse>> CreateAsync(DefectTypeRequest request, CancellationToken ct)
+    public Task<Result<DefectTypeResponse>> CreateAsync(DefectTypeRequest request)
     {
         CreateCalled = true;
         return Task.FromResult<Result<DefectTypeResponse>>(ToResponse(request));
     }
 
-    public Task<Result<DefectTypeResponse>> UpdateAsync(Guid id, DefectTypeRequest request, CancellationToken ct)
+    public Task<Result<DefectTypeResponse>> UpdateAsync(Guid id, DefectTypeRequest request)
     {
         UpdateCalled = true;
         return Task.FromResult<Result<DefectTypeResponse>>(ToResponse(request));
@@ -26,10 +26,10 @@ public class FakeDefectTypeService : IDefectTypeService
     public Task<Result<List<DefectTypeResponse>>> ListAsync(bool includeInactive, CancellationToken ct)
         => throw new NotImplementedException();
 
-    public Task<Result> DeactivateAsync(Guid id, CancellationToken ct)
+    public Task<Result> DeactivateAsync(Guid id)
         => throw new NotImplementedException();
 
-    public Task<Result> ActivateAsync(Guid id, CancellationToken ct)
+    public Task<Result> ActivateAsync(Guid id)
         => throw new NotImplementedException();
 
     private static DefectTypeResponse ToResponse(DefectTypeRequest r) => new(

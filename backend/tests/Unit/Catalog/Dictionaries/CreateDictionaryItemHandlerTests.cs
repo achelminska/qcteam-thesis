@@ -11,7 +11,7 @@ public class CreateDictionaryItemHandlerTests
         var fake = new FakeDictionaryItemService();
         var handler = new CreateDictionaryItemHandler(fake);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), new DictionaryItemRequest("Uszkodzone", 1), CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), new DictionaryItemRequest("Uszkodzone", 1));
 
         Assert.True(result.IsSuccess);
         Assert.Equal("Uszkodzone", result.Value!.Value);
@@ -24,7 +24,7 @@ public class CreateDictionaryItemHandlerTests
         var fake = new FakeDictionaryItemService();
         var handler = new CreateDictionaryItemHandler(fake);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), new DictionaryItemRequest("", 0), CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), new DictionaryItemRequest("", 0));
 
         Assert.False(result.IsSuccess);
         Assert.Equal("value_required", result.Error!.Code);
@@ -37,7 +37,7 @@ public class CreateDictionaryItemHandlerTests
         var fake = new FakeDictionaryItemService();
         var handler = new CreateDictionaryItemHandler(fake);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), new DictionaryItemRequest(new string('A', 201), 0), CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), new DictionaryItemRequest(new string('A', 201), 0));
 
         Assert.False(result.IsSuccess);
         Assert.Equal("value_too_long", result.Error!.Code);

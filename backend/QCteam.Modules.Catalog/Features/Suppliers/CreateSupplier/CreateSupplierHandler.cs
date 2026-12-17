@@ -8,7 +8,7 @@ public class CreateSupplierHandler
 
     public CreateSupplierHandler(ISupplierService service) => _service = service;
 
-    public async Task<Result<SupplierResponse>> HandleAsync(SupplierRequest request, CancellationToken ct)
+    public async Task<Result<SupplierResponse>> HandleAsync(SupplierRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Name))
             return Error.Validation("name_required", "Nazwa dostawcy jest wymagana.");
@@ -20,6 +20,6 @@ public class CreateSupplierHandler
             return Error.Validation("email_invalid", "Niepoprawny adres e-mail.");
 
 
-        return await _service.CreateAsync(request, ct);
+        return await _service.CreateAsync(request);
     }
 }

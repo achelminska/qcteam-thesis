@@ -13,6 +13,6 @@ public class UpdateSupplierEndpoint : ApiControllerBase
 
     [Authorize(Roles = AuthRoles.Head)]
     [HttpPut("{id:guid}")]
-    public async Task<ActionResult<SupplierResponse>> Update(Guid id, SupplierRequest request, CancellationToken ct)
-        => ToActionResult(await _handler.HandleAsync(id, request, ct));
+    public async Task<ActionResult<SupplierResponse>> Update(Guid id, SupplierRequest request)
+        => ToActionResult(await _handler.HandleAsync(id, request));
 }

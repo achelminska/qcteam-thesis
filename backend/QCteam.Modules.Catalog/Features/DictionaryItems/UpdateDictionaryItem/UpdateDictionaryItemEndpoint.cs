@@ -13,6 +13,6 @@ public class UpdateDictionaryItemEndpoint : ApiControllerBase
 
     [Authorize(Roles = AuthRoles.Head)]
     [HttpPut("{itemId:guid}")]
-    public async Task<ActionResult<DictionaryItemResponse>> Update(Guid dictionaryId, Guid itemId, DictionaryItemRequest request, CancellationToken ct)
-        => ToActionResult(await _handler.HandleAsync(dictionaryId, itemId, request, ct));
+    public async Task<ActionResult<DictionaryItemResponse>> Update(Guid dictionaryId, Guid itemId, DictionaryItemRequest request)
+        => ToActionResult(await _handler.HandleAsync(dictionaryId, itemId, request));
 }

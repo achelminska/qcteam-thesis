@@ -10,9 +10,9 @@ public class DictionaryItemService : IDictionaryItemService
 
     public DictionaryItemService(IAppDbContext db) => _db = db;
 
-    public async Task<Result<DictionaryItemResponse>> CreateAsync(Guid dictionaryId, DictionaryItemRequest request, CancellationToken ct)
+    public async Task<Result<DictionaryItemResponse>> CreateAsync(Guid dictionaryId, DictionaryItemRequest request)
     {
-        var dictionary = await _db.Set<Dictionary>().AsNoTracking().FirstOrDefaultAsync(d => d.Id == dictionaryId, ct);
+        var dictionary = await _db.Set<Dictionary>().AsNoTracking().FirstOrDefaultAsync(d => d.Id == dictionaryId);
 
         if (dictionary is null)
             return Error.NotFound("dictionary_not_found", "Nie ma takiego słownika.");
@@ -28,7 +28,7 @@ public class DictionaryItemService : IDictionaryItemService
         };
 
         _db.Set<DictionaryItem>().Add(item);
-        await _db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync();
 
         return ToResponse(item);
     }
@@ -49,9 +49,9 @@ public class DictionaryItemService : IDictionaryItemService
         return items.Select(ToResponse).ToList();
     }
 
-    public async Task<Result<DictionaryItemResponse>> UpdateAsync(Guid dictionaryId, Guid itemId, DictionaryItemRequest request, CancellationToken ct)
+    public async Task<Result<DictionaryItemResponse>> UpdateAsync(Guid dictionaryId, Guid itemId, DictionaryItemRequest request)
     {
-        var item = await FindAsync(dictionaryId, itemId, ct);
+        var item = await FindAsync(dictionaryId, itemId);
 
         if (item is null)
             return Error.NotFound("dictionary_item_not_found", "Nie ma takiej pozycji słownika.");
@@ -59,20 +59,20 @@ public class DictionaryItemService : IDictionaryItemService
         item.Value = request.Value.Trim();
         item.SortOrder = request.SortOrder;
 
-        await _db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync();
 
         return ToResponse(item);
     }
 
-    public Task<Result> DeactivateAsync(Guid dictionaryId, Guid itemId, CancellationToken ct)
-        => SetActiveAsync(dictionaryId, itemId, false, ct);
+    public Task<Result> DeactivateAsync(Guid dictionaryId, Guid itemId)
+        => SetActiveAsync(dictionaryId, itemId, false);
 
-    public Task<Result> ActivateAsync(Guid dictionaryId, Guid itemId, CancellationToken ct)
-        => SetActiveAsync(dictionaryId, itemId, true, ct);
+    public Task<Result> ActivateAsync(Guid dictionaryId, Guid itemId)
+        => SetActiveAsync(dictionaryId, itemId, true);
 
-    private async Task<Result> SetActiveAsync(Guid dictionaryId, Guid itemId, bool isActive, CancellationToken ct)
+    private async Task<Result> SetActiveAsync(Guid dictionaryId, Guid itemId, bool isActive)
     {
-        var item = await FindAsync(dictionaryId, itemId, ct);
+        var item = await FindAsync(dictionaryId, itemId);
 
         if (item is null)
             return Error.NotFound("dictionary_item_not_found", "Nie ma takiej pozycji słownika.");
@@ -80,7 +80,7 @@ public class DictionaryItemService : IDictionaryItemService
         // pozycja nie może być aktywna w nieaktywnym słowniku
         if (isActive)
         {
-            var dictionaryActive = await _db.Set<Dictionary>().AnyAsync(d => d.Id == dictionaryId && d.IsActive, ct);
+            var dictionaryActive = await _db.Set<Dictionary>().AnyAsync(d => d.Id == dictionaryId && d.IsActive);
 
             if (!dictionaryActive)
                 return Error.Conflict("dictionary_inactive", "Nie można aktywować pozycji nieaktywnego słownika.");
@@ -88,15 +88,15 @@ public class DictionaryItemService : IDictionaryItemService
 
         item.IsActive = isActive;
 
-        await _db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync();
 
         return Result.Success();
     }
 
     // Pozycja musi należeć do wskazanego słownika (inaczej trafiłaby z innej ścieżki).
-    private Task<DictionaryItem?> FindAsync(Guid dictionaryId, Guid itemId, CancellationToken ct)
+    private Task<DictionaryItem?> FindAsync(Guid dictionaryId, Guid itemId)
         => _db.Set<DictionaryItem>()
-            .FirstOrDefaultAsync(i => i.Id == itemId && i.DictionaryId == dictionaryId, ct);
+            .FirstOrDefaultAsync(i => i.Id == itemId && i.DictionaryId == dictionaryId);
 
     private static DictionaryItemResponse ToResponse(DictionaryItem i) => new(
         i.Id, i.DictionaryId, i.Value, i.SortOrder, i.IsActive, i.CreatedAt, i.UpdatedAt, i.DeletedAt);

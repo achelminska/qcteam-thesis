@@ -8,7 +8,7 @@ public class UpdateDictionaryHandler
 
     public UpdateDictionaryHandler(IDictionaryService service) => _service = service;
 
-    public async Task<Result<DictionaryResponse>> HandleAsync(Guid id, DictionaryRequest request, CancellationToken ct)
+    public async Task<Result<DictionaryResponse>> HandleAsync(Guid id, DictionaryRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Name))
             return Error.Validation("name_required", "Nazwa słownika jest wymagana.");
@@ -16,6 +16,6 @@ public class UpdateDictionaryHandler
         if (request.Name.Length > 200)
             return Error.Validation("name_too_long", "Nazwa może mieć maksymalnie 200 znaków.");
 
-        return await _service.UpdateAsync(id, request, ct);
+        return await _service.UpdateAsync(id, request);
     }
 }

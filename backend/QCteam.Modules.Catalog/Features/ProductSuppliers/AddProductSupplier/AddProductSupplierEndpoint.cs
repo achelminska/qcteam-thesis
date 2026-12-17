@@ -15,9 +15,9 @@ public class AddProductSupplierEndpoint : ApiControllerBase
     [Authorize(Roles = AuthRoles.Head)]
     [HttpPost]
     [ProducesResponseType(typeof(ProductSupplierResponse), StatusCodes.Status201Created)]
-    public async Task<ActionResult<ProductSupplierResponse>> Add(Guid productId, ProductSupplierRequest request, CancellationToken ct)
+    public async Task<ActionResult<ProductSupplierResponse>> Add(Guid productId, ProductSupplierRequest request)
     {
-        var result = await _handler.HandleAsync(productId, request, ct);
+        var result = await _handler.HandleAsync(productId, request);
 
         if (!result.IsSuccess)
             return Problem(result.Error!);

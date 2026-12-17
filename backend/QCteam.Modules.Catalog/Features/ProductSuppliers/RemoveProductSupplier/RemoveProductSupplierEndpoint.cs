@@ -13,6 +13,6 @@ public class RemoveProductSupplierEndpoint : ApiControllerBase
 
     [Authorize(Roles = AuthRoles.Head)]
     [HttpDelete("{supplierId:guid}")]
-    public async Task<IActionResult> Remove(Guid productId, Guid supplierId, CancellationToken ct)
-        => ToActionResult(await _handler.HandleAsync(productId, supplierId, ct));
+    public async Task<IActionResult> Remove(Guid productId, Guid supplierId)
+        => ToActionResult(await _handler.HandleAsync(productId, supplierId));
 }

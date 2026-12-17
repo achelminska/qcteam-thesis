@@ -18,7 +18,7 @@ public class UpdateDefectTypeHandlerTests
         var fake = new FakeDefectTypeService();
         var handler = new UpdateDefectTypeHandler(fake);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), ValidRequest(), CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), ValidRequest());
 
         Assert.True(result.IsSuccess);
         Assert.Equal("Gnicie", result.Value!.Name);
@@ -31,7 +31,7 @@ public class UpdateDefectTypeHandlerTests
         var fake = new FakeDefectTypeService();
         var handler = new UpdateDefectTypeHandler(fake);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), ValidRequest() with { Name = "" }, CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), ValidRequest() with { Name = "" });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("name_required", result.Error!.Code);

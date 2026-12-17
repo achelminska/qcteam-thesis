@@ -12,7 +12,7 @@ public class CreateCategoryHandlerTests
         var handler = new CreateCategoryHandler(fake);
         var request = new CategoryRequest("Owoce", null, 1);
 
-        var result = await handler.HandleAsync(request, CancellationToken.None);
+        var result = await handler.HandleAsync(request);
 
         Assert.True(result.IsSuccess);
         Assert.Equal("Owoce", result.Value!.Name);
@@ -26,7 +26,7 @@ public class CreateCategoryHandlerTests
         var handler = new CreateCategoryHandler(fake);
         var request = new CategoryRequest(new string('A', 200), null, 0);
 
-        var result = await handler.HandleAsync(request, CancellationToken.None);
+        var result = await handler.HandleAsync(request);
 
         Assert.True(result.IsSuccess);
         Assert.True(fake.CreateCalled);
@@ -39,7 +39,7 @@ public class CreateCategoryHandlerTests
         var handler = new CreateCategoryHandler(fake);
         var request = new CategoryRequest("", null, 0);
 
-        var result = await handler.HandleAsync(request, CancellationToken.None);
+        var result = await handler.HandleAsync(request);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("name_required", result.Error!.Code);
@@ -53,7 +53,7 @@ public class CreateCategoryHandlerTests
         var handler = new CreateCategoryHandler(fake);
         var request = new CategoryRequest("   ", null, 0);
 
-        var result = await handler.HandleAsync(request, CancellationToken.None);
+        var result = await handler.HandleAsync(request);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("name_required", result.Error!.Code);
@@ -67,7 +67,7 @@ public class CreateCategoryHandlerTests
         var handler = new CreateCategoryHandler(fake);
         var request = new CategoryRequest(new string('A', 201), null, 0);
 
-        var result = await handler.HandleAsync(request, CancellationToken.None);
+        var result = await handler.HandleAsync(request);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("name_too_long", result.Error!.Code);

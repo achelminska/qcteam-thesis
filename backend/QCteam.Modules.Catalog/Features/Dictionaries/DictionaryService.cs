@@ -10,12 +10,12 @@ public class DictionaryService : IDictionaryService
 
     public DictionaryService(IAppDbContext db) => _db = db;
 
-    public async Task<Result<DictionaryResponse>> CreateAsync(DictionaryRequest request, CancellationToken ct)
+    public async Task<Result<DictionaryResponse>> CreateAsync(DictionaryRequest request)
     {
         var dictionary = new Dictionary { Name = request.Name.Trim() };
 
         _db.Set<Dictionary>().Add(dictionary);
-        await _db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync();
 
         return ToResponse(dictionary);
     }
@@ -43,37 +43,37 @@ public class DictionaryService : IDictionaryService
         return dictionaries.Select(ToResponse).ToList();
     }
 
-    public async Task<Result<DictionaryResponse>> UpdateAsync(Guid id, DictionaryRequest request, CancellationToken ct)
+    public async Task<Result<DictionaryResponse>> UpdateAsync(Guid id, DictionaryRequest request)
     {
-        var dictionary = await _db.Set<Dictionary>().FirstOrDefaultAsync(d => d.Id == id, ct);
+        var dictionary = await _db.Set<Dictionary>().FirstOrDefaultAsync(d => d.Id == id);
 
         if (dictionary is null)
             return Error.NotFound("dictionary_not_found", "Nie ma takiego słownika.");
 
         dictionary.Name = request.Name.Trim();
 
-        await _db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync();
 
         return ToResponse(dictionary);
     }
 
-    public Task<Result> DeactivateAsync(Guid id, CancellationToken ct)
-        => SetActiveAsync(id, false, ct);
+    public Task<Result> DeactivateAsync(Guid id)
+        => SetActiveAsync(id, false);
 
-    public Task<Result> ActivateAsync(Guid id, CancellationToken ct)
-        => SetActiveAsync(id, true, ct);
+    public Task<Result> ActivateAsync(Guid id)
+        => SetActiveAsync(id, true);
 
     // Dezaktywacja zamiast usuwania: słownik zostaje w bazie, bo formularze i raporty mogą go używać.
-    private async Task<Result> SetActiveAsync(Guid id, bool isActive, CancellationToken ct)
+    private async Task<Result> SetActiveAsync(Guid id, bool isActive)
     {
-        var dictionary = await _db.Set<Dictionary>().FirstOrDefaultAsync(d => d.Id == id, ct);
+        var dictionary = await _db.Set<Dictionary>().FirstOrDefaultAsync(d => d.Id == id);
 
         if (dictionary is null)
             return Error.NotFound("dictionary_not_found", "Nie ma takiego słownika.");
 
         dictionary.IsActive = isActive;
 
-        await _db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync();
 
         return Result.Success();
     }

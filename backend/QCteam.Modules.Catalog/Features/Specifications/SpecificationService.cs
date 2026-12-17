@@ -10,10 +10,10 @@ public class SpecificationService : ISpecificationService
 
     public SpecificationService(IAppDbContext db) => _db = db;
 
-    public async Task<Result<SpecificationResponse>> CreateAsync(SpecificationRequest request, CancellationToken ct)
+    public async Task<Result<SpecificationResponse>> CreateAsync(SpecificationRequest request)
     {
-        var error = await CheckOwnerAsync(request, null, ct)
-                    ?? await CheckNameAsync(request, null, ct);
+        var error = await CheckOwnerAsync(request, null)
+                    ?? await CheckNameAsync(request, null);
         if (error is not null)
             return error;
 
@@ -21,7 +21,7 @@ public class SpecificationService : ISpecificationService
         Apply(specification, request);
 
         _db.Set<Specification>().Add(specification);
-        await _db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync();
 
         return ToResponse(specification);
     }
@@ -55,74 +55,74 @@ public class SpecificationService : ISpecificationService
         return specifications.Select(ToResponse).ToList();
     }
 
-    public async Task<Result<SpecificationResponse>> UpdateAsync(Guid id, SpecificationRequest request, CancellationToken ct)
+    public async Task<Result<SpecificationResponse>> UpdateAsync(Guid id, SpecificationRequest request)
     {
-        var specification = await _db.Set<Specification>().FirstOrDefaultAsync(s => s.Id == id, ct);
+        var specification = await _db.Set<Specification>().FirstOrDefaultAsync(s => s.Id == id);
 
         if (specification is null)
             return Error.NotFound("specification_not_found", "Nie ma takiej normy.");
 
-        var error = await CheckOwnerAsync(request, specification, ct)
-                    ?? await CheckNameAsync(request, specification, ct);
+        var error = await CheckOwnerAsync(request, specification)
+                    ?? await CheckNameAsync(request, specification);
         if (error is not null)
             return error;
 
         Apply(specification, request);
 
-        await _db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync();
 
         return ToResponse(specification);
     }
 
-    public async Task<Result> DeactivateAsync(Guid id, CancellationToken ct)
+    public async Task<Result> DeactivateAsync(Guid id)
     {
-        var specification = await _db.Set<Specification>().FirstOrDefaultAsync(s => s.Id == id, ct);
+        var specification = await _db.Set<Specification>().FirstOrDefaultAsync(s => s.Id == id);
 
         if (specification is null)
             return Error.NotFound("specification_not_found", "Nie ma takiej normy.");
 
         specification.IsActive = false;
 
-        await _db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync();
 
         return Result.Success();
     }
 
-    public async Task<Result> ActivateAsync(Guid id, CancellationToken ct)
+    public async Task<Result> ActivateAsync(Guid id)
     {
-        var specification = await _db.Set<Specification>().FirstOrDefaultAsync(s => s.Id == id, ct);
+        var specification = await _db.Set<Specification>().FirstOrDefaultAsync(s => s.Id == id);
 
         if (specification is null)
             return Error.NotFound("specification_not_found", "Nie ma takiej normy.");
 
         // norma nie może być aktywna u nieaktywnego właściciela (produktu albo kategorii)
         var ownerActive = specification.ProductId is not null
-            ? await _db.Set<Product>().AnyAsync(p => p.Id == specification.ProductId && p.IsActive, ct)
-            : await _db.Set<Category>().AnyAsync(c => c.Id == specification.CategoryId && c.IsActive, ct);
+            ? await _db.Set<Product>().AnyAsync(p => p.Id == specification.ProductId && p.IsActive)
+            : await _db.Set<Category>().AnyAsync(c => c.Id == specification.CategoryId && c.IsActive);
 
         if (!ownerActive)
             return Error.Conflict("owner_inactive", "Nie można aktywować normy nieaktywnego produktu lub kategorii.");
 
         // dwie aktywne normy o tej samej nazwie u jednego właściciela byłyby niejednoznaczne
-        var nameTaken = await NameTakenAsync(specification.ProductId, specification.CategoryId, specification.Name, specification.Id, ct);
+        var nameTaken = await NameTakenAsync(specification.ProductId, specification.CategoryId, specification.Name, specification.Id);
 
         if (nameTaken)
             return Error.Conflict("specification_name_taken", "Aktywna norma o tej nazwie już istnieje.");
 
         specification.IsActive = true;
 
-        await _db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync();
 
         return Result.Success();
     }
 
     // Właściciel (produkt albo kategoria) musi istnieć i być aktywny.
     // Przy edycji sprawdzamy go tylko, gdy się zmienił.
-    private async Task<Error?> CheckOwnerAsync(SpecificationRequest request, Specification? existing, CancellationToken ct)
+    private async Task<Error?> CheckOwnerAsync(SpecificationRequest request, Specification? existing)
     {
         if (request.ProductId is not null && request.ProductId != existing?.ProductId)
         {
-            var product = await _db.Set<Product>().AsNoTracking().FirstOrDefaultAsync(p => p.Id == request.ProductId, ct);
+            var product = await _db.Set<Product>().AsNoTracking().FirstOrDefaultAsync(p => p.Id == request.ProductId);
 
             if (product is null)
                 return Error.Validation("product_not_found", "Wybrany produkt nie istnieje.");
@@ -133,7 +133,7 @@ public class SpecificationService : ISpecificationService
 
         if (request.CategoryId is not null && request.CategoryId != existing?.CategoryId)
         {
-            var category = await _db.Set<Category>().AsNoTracking().FirstOrDefaultAsync(c => c.Id == request.CategoryId, ct);
+            var category = await _db.Set<Category>().AsNoTracking().FirstOrDefaultAsync(c => c.Id == request.CategoryId);
 
             if (category is null)
                 return Error.Validation("category_not_found", "Wybrana kategoria nie istnieje.");
@@ -146,22 +146,22 @@ public class SpecificationService : ISpecificationService
     }
 
     // Nazwa normy jest unikalna u jednego właściciela wśród aktywnych (formularz odwołuje się do normy po nazwie).
-    private async Task<Error?> CheckNameAsync(SpecificationRequest request, Specification? existing, CancellationToken ct)
+    private async Task<Error?> CheckNameAsync(SpecificationRequest request, Specification? existing)
     {
-        var taken = await NameTakenAsync(request.ProductId, request.CategoryId, request.Name.Trim(), existing?.Id, ct);
+        var taken = await NameTakenAsync(request.ProductId, request.CategoryId, request.Name.Trim(), existing?.Id);
 
         return taken
             ? Error.Conflict("specification_name_taken", "Aktywna norma o tej nazwie już istnieje.")
             : null;
     }
 
-    private Task<bool> NameTakenAsync(Guid? productId, Guid? categoryId, string name, Guid? excludeId, CancellationToken ct)
+    private Task<bool> NameTakenAsync(Guid? productId, Guid? categoryId, string name, Guid? excludeId)
         => _db.Set<Specification>().AnyAsync(s =>
             s.IsActive
             && s.ProductId == productId
             && s.CategoryId == categoryId
             && s.Name == name
-            && s.Id != excludeId, ct);
+            && s.Id != excludeId);
 
     private static void Apply(Specification specification, SpecificationRequest request)
     {

@@ -23,7 +23,7 @@ public class CreateTemporarySpecificationHandlerTests
         var fake = new FakeTemporarySpecificationService();
         var handler = new CreateTemporarySpecificationHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest(), CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest());
 
         Assert.True(result.IsSuccess);
         Assert.True(fake.CreateCalled);
@@ -36,7 +36,7 @@ public class CreateTemporarySpecificationHandlerTests
         var handler = new CreateTemporarySpecificationHandler(fake);
         var request = ValidRequest() with { SpecificationId = null, SpecName = "Twardość" };
 
-        var result = await handler.HandleAsync(request, CancellationToken.None);
+        var result = await handler.HandleAsync(request);
 
         Assert.True(result.IsSuccess);
         Assert.True(fake.CreateCalled);
@@ -49,7 +49,7 @@ public class CreateTemporarySpecificationHandlerTests
         var handler = new CreateTemporarySpecificationHandler(fake);
         var request = ValidRequest() with { SpecificationId = null, SpecName = "  " };
 
-        var result = await handler.HandleAsync(request, CancellationToken.None);
+        var result = await handler.HandleAsync(request);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("spec_target_required", result.Error!.Code);
@@ -62,7 +62,7 @@ public class CreateTemporarySpecificationHandlerTests
         var fake = new FakeTemporarySpecificationService();
         var handler = new CreateTemporarySpecificationHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { ProductId = null }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { ProductId = null });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("specification_owner_required", result.Error!.Code);
@@ -75,7 +75,7 @@ public class CreateTemporarySpecificationHandlerTests
         var fake = new FakeTemporarySpecificationService();
         var handler = new CreateTemporarySpecificationHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { CategoryId = Guid.NewGuid() }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { CategoryId = Guid.NewGuid() });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("specification_owner_conflict", result.Error!.Code);
@@ -88,7 +88,7 @@ public class CreateTemporarySpecificationHandlerTests
         var fake = new FakeTemporarySpecificationService();
         var handler = new CreateTemporarySpecificationHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { Unit = "" }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { Unit = "" });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("unit_required", result.Error!.Code);
@@ -101,7 +101,7 @@ public class CreateTemporarySpecificationHandlerTests
         var fake = new FakeTemporarySpecificationService();
         var handler = new CreateTemporarySpecificationHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { Min = null, Max = null }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { Min = null, Max = null });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("limit_required", result.Error!.Code);
@@ -114,7 +114,7 @@ public class CreateTemporarySpecificationHandlerTests
         var fake = new FakeTemporarySpecificationService();
         var handler = new CreateTemporarySpecificationHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { Min = 15m, Max = 10m }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { Min = 15m, Max = 10m });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("limits_invalid", result.Error!.Code);
@@ -127,7 +127,7 @@ public class CreateTemporarySpecificationHandlerTests
         var fake = new FakeTemporarySpecificationService();
         var handler = new CreateTemporarySpecificationHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { Note = new string('A', 501) }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { Note = new string('A', 501) });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("note_too_long", result.Error!.Code);

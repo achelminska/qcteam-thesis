@@ -8,11 +8,11 @@ public class AddProductSupplierHandler
 
     public AddProductSupplierHandler(IProductSupplierService service) => _service = service;
 
-    public async Task<Result<ProductSupplierResponse>> HandleAsync(Guid productId, ProductSupplierRequest request, CancellationToken ct)
+    public async Task<Result<ProductSupplierResponse>> HandleAsync(Guid productId, ProductSupplierRequest request)
     {
         if (request.SupplierId == Guid.Empty)
             return Error.Validation("supplier_required", "Dostawca jest wymagany.");
 
-        return await _service.AddAsync(productId, request, ct);
+        return await _service.AddAsync(productId, request);
     }
 }

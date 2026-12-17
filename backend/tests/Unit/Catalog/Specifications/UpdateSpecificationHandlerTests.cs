@@ -21,7 +21,7 @@ public class UpdateSpecificationHandlerTests
         var fake = new FakeSpecificationService();
         var handler = new UpdateSpecificationHandler(fake);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), ValidRequest(), CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), ValidRequest());
 
         Assert.True(result.IsSuccess);
         Assert.Equal("Waga", result.Value!.Name);
@@ -34,7 +34,7 @@ public class UpdateSpecificationHandlerTests
         var fake = new FakeSpecificationService();
         var handler = new UpdateSpecificationHandler(fake);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), ValidRequest() with { Min = 600m }, CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), ValidRequest() with { Min = 600m });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("limits_invalid", result.Error!.Code);

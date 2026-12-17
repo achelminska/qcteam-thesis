@@ -8,7 +8,7 @@ public class CreateDictionaryItemHandler
 
     public CreateDictionaryItemHandler(IDictionaryItemService service) => _service = service;
 
-    public async Task<Result<DictionaryItemResponse>> HandleAsync(Guid dictionaryId, DictionaryItemRequest request, CancellationToken ct)
+    public async Task<Result<DictionaryItemResponse>> HandleAsync(Guid dictionaryId, DictionaryItemRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Value))
             return Error.Validation("value_required", "Wartość pozycji jest wymagana.");
@@ -16,6 +16,6 @@ public class CreateDictionaryItemHandler
         if (request.Value.Length > 200)
             return Error.Validation("value_too_long", "Wartość może mieć maksymalnie 200 znaków.");
 
-        return await _service.CreateAsync(dictionaryId, request, ct);
+        return await _service.CreateAsync(dictionaryId, request);
     }
 }

@@ -11,7 +11,7 @@ public class SetSupplierActiveHandlerTests
     {
         var handler = new SetSupplierActiveHandler(new FakeSupplierService());
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), new SetActiveRequest(null), CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), new SetActiveRequest(null));
 
         Assert.True(result.IsFailure);
         Assert.Equal(ErrorType.Validation, result.Error!.Type);

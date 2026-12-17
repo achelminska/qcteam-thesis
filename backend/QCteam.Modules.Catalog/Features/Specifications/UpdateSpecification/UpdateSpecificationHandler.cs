@@ -8,12 +8,12 @@ public class UpdateSpecificationHandler
 
     public UpdateSpecificationHandler(ISpecificationService service) => _service = service;
 
-    public async Task<Result<SpecificationResponse>> HandleAsync(Guid id, SpecificationRequest request, CancellationToken ct)
+    public async Task<Result<SpecificationResponse>> HandleAsync(Guid id, SpecificationRequest request)
     {
         var error = SpecificationRequestValidation.Check(request);
         if (error is not null)
             return error;
 
-        return await _service.UpdateAsync(id, request, ct);
+        return await _service.UpdateAsync(id, request);
     }
 }

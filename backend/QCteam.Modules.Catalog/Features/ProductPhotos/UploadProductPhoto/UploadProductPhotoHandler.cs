@@ -8,7 +8,7 @@ public class UploadProductPhotoHandler
 
     public UploadProductPhotoHandler(IProductPhotoService service) => _service = service;
 
-    public async Task<Result<ProductPhotoResponse>> HandleAsync(Guid productId, ProductPhotoUpload upload, CancellationToken ct)
+    public async Task<Result<ProductPhotoResponse>> HandleAsync(Guid productId, ProductPhotoUpload upload)
     {
         if (upload.Length <= 0)
             return Error.Validation("file_required", "Plik jest wymagany.");
@@ -19,6 +19,6 @@ public class UploadProductPhotoHandler
         if (!ImageFormat.AllowedContentTypes.Contains(upload.ContentType, StringComparer.OrdinalIgnoreCase))
             return Error.Validation("file_type_not_allowed", "Dozwolone formaty zdjęć: JPEG, PNG, WebP.");
 
-        return await _service.UploadAsync(productId, upload, ct);
+        return await _service.UploadAsync(productId, upload);
     }
 }

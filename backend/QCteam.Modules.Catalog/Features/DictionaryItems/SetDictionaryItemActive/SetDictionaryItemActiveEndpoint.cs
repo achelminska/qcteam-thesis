@@ -14,6 +14,6 @@ public class SetDictionaryItemActiveEndpoint : ApiControllerBase
     // Włącza (isActive: true) albo wyłącza (isActive: false) rekord. Zmieniamy jedno pole, więc PATCH, nie PUT.
     [Authorize(Roles = AuthRoles.Head)]
     [HttpPatch("{itemId:guid}")]
-    public async Task<IActionResult> SetActive(Guid dictionaryId, Guid itemId, SetActiveRequest request, CancellationToken ct)
-        => ToActionResult(await _handler.HandleAsync(dictionaryId, itemId, request, ct));
+    public async Task<IActionResult> SetActive(Guid dictionaryId, Guid itemId, SetActiveRequest request)
+        => ToActionResult(await _handler.HandleAsync(dictionaryId, itemId, request));
 }

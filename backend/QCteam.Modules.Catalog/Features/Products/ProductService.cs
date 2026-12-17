@@ -10,22 +10,22 @@ public class ProductService : IProductService
 
     public ProductService(IAppDbContext db) => _db = db;
 
-    public async Task<Result<ProductResponse>> CreateAsync(ProductRequest request, CancellationToken ct)
+    public async Task<Result<ProductResponse>> CreateAsync(ProductRequest request)
     {
         var articleId = request.ArticleId.Trim();
 
-        var categoryError = await CheckCategoryAsync(request.CategoryId, ct);
+        var categoryError = await CheckCategoryAsync(request.CategoryId);
         if (categoryError is not null)
             return categoryError;
 
-        if (await ArticleIdExistsAsync(articleId, null, ct))
+        if (await ArticleIdExistsAsync(articleId, null))
             return Error.Conflict("article_id_taken", "Produkt z takim numerem artykułu już istnieje.");
 
         var product = new Product();
         Apply(product, request, articleId);
 
         _db.Set<Product>().Add(product);
-        await _db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync();
 
         return ToResponse(product);
     }
@@ -61,9 +61,9 @@ public class ProductService : IProductService
         return products.Select(ToResponse).ToList();
     }
 
-    public async Task<Result<ProductResponse>> UpdateAsync(Guid id, ProductRequest request, CancellationToken ct)
+    public async Task<Result<ProductResponse>> UpdateAsync(Guid id, ProductRequest request)
     {
-        var product = await _db.Set<Product>().FirstOrDefaultAsync(p => p.Id == id, ct);
+        var product = await _db.Set<Product>().FirstOrDefaultAsync(p => p.Id == id);
 
         if (product is null)
             return Error.NotFound("product_not_found", "Nie ma takiego produktu.");
@@ -73,31 +73,31 @@ public class ProductService : IProductService
         // kategorię sprawdzamy tylko przy zmianie, żeby dało się edytować produkt, którego kategoria jest już nieaktywna
         if (request.CategoryId != product.CategoryId)
         {
-            var categoryError = await CheckCategoryAsync(request.CategoryId, ct);
+            var categoryError = await CheckCategoryAsync(request.CategoryId);
             if (categoryError is not null)
                 return categoryError;
         }
 
-        if (await ArticleIdExistsAsync(articleId, id, ct))
+        if (await ArticleIdExistsAsync(articleId, id))
             return Error.Conflict("article_id_taken", "Produkt z takim numerem artykułu już istnieje.");
 
         Apply(product, request, articleId);
 
-        await _db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync();
 
         return ToResponse(product);
     }
 
-    public Task<Result> DeactivateAsync(Guid id, CancellationToken ct)
-        => SetActiveAsync(id, false, ct);
+    public Task<Result> DeactivateAsync(Guid id)
+        => SetActiveAsync(id, false);
 
-    public Task<Result> ActivateAsync(Guid id, CancellationToken ct)
-        => SetActiveAsync(id, true, ct);
+    public Task<Result> ActivateAsync(Guid id)
+        => SetActiveAsync(id, true);
 
     // Dezaktywacja zamiast usuwania: produkt zostaje w raportach, znika tylko z list wyboru.
-    private async Task<Result> SetActiveAsync(Guid id, bool isActive, CancellationToken ct)
+    private async Task<Result> SetActiveAsync(Guid id, bool isActive)
     {
-        var product = await _db.Set<Product>().FirstOrDefaultAsync(p => p.Id == id, ct);
+        var product = await _db.Set<Product>().FirstOrDefaultAsync(p => p.Id == id);
 
         if (product is null)
             return Error.NotFound("product_not_found", "Nie ma takiego produktu.");
@@ -106,7 +106,7 @@ public class ProductService : IProductService
         if (isActive)
         {
             var categoryActive = await _db.Set<Category>()
-                .AnyAsync(c => c.Id == product.CategoryId && c.IsActive, ct);
+                .AnyAsync(c => c.Id == product.CategoryId && c.IsActive);
 
             if (!categoryActive)
                 return Error.Conflict("category_inactive", "Nie można aktywować produktu z nieaktywnej kategorii.");
@@ -114,17 +114,17 @@ public class ProductService : IProductService
 
         product.IsActive = isActive;
 
-        await _db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync();
 
         return Result.Success();
     }
 
     // Kategoria musi istnieć i być aktywna. Zwraca Error albo null, gdy wszystko jest w porządku.
-    private async Task<Error?> CheckCategoryAsync(Guid categoryId, CancellationToken ct)
+    private async Task<Error?> CheckCategoryAsync(Guid categoryId)
     {
         var category = await _db.Set<Category>()
             .AsNoTracking()
-            .FirstOrDefaultAsync(c => c.Id == categoryId, ct);
+            .FirstOrDefaultAsync(c => c.Id == categoryId);
 
         if (category is null)
             return Error.Validation("category_not_found", "Wybrana kategoria nie istnieje.");
@@ -137,10 +137,10 @@ public class ProductService : IProductService
 
     // Unikalność ArticleId obowiązuje także dla nieaktywnych (a baza także dla miękko usuniętych),
     // dlatego IgnoreQueryFilters. excludeId pomija edytowany produkt.
-    private Task<bool> ArticleIdExistsAsync(string articleId, Guid? excludeId, CancellationToken ct)
+    private Task<bool> ArticleIdExistsAsync(string articleId, Guid? excludeId)
         => _db.Set<Product>()
             .IgnoreQueryFilters()
-            .AnyAsync(p => p.ArticleId == articleId && p.Id != excludeId, ct);
+            .AnyAsync(p => p.ArticleId == articleId && p.Id != excludeId);
 
     private static void Apply(Product product, ProductRequest request, string articleId)
     {

@@ -8,7 +8,7 @@ public class CreateTemporarySpecificationHandler
 
     public CreateTemporarySpecificationHandler(ITemporarySpecificationService service) => _service = service;
 
-    public async Task<Result<TemporarySpecificationResponse>> HandleAsync(TemporarySpecificationRequest request, CancellationToken ct)
+    public async Task<Result<TemporarySpecificationResponse>> HandleAsync(TemporarySpecificationRequest request)
     {
         // cel: istniejąca norma (SpecificationId) albo nazwa normy (SpecName); gdy nie ma SpecificationId, SpecName jest nazwą nowej normy
         if (request.SpecificationId is null && string.IsNullOrWhiteSpace(request.SpecName))
@@ -39,6 +39,6 @@ public class CreateTemporarySpecificationHandler
         if (request.Min > request.Max)
             return Error.Validation("limits_invalid", "Minimum nie może być większe od maksimum.");
 
-        return await _service.CreateAsync(request, ct);
+        return await _service.CreateAsync(request);
     }
 }

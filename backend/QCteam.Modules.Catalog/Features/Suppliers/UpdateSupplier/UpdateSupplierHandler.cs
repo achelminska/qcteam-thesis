@@ -8,7 +8,7 @@ public class UpdateSupplierHandler
 
     public UpdateSupplierHandler(ISupplierService service) => _service = service;
 
-    public async Task<Result<SupplierResponse>> HandleAsync(Guid id, SupplierRequest request, CancellationToken ct)
+    public async Task<Result<SupplierResponse>> HandleAsync(Guid id, SupplierRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.Name))
             return Error.Validation("name_required", "Nazwa dostawcy jest wymagana.");
@@ -19,6 +19,6 @@ public class UpdateSupplierHandler
         if (!string.IsNullOrWhiteSpace(request.Email) && !request.Email.Contains('@'))
             return Error.Validation("email_invalid", "Niepoprawny adres e-mail.");
 
-        return await _service.UpdateAsync(id, request, ct);
+        return await _service.UpdateAsync(id, request);
     }
 }

@@ -10,14 +10,14 @@ public class ProductSupplierService : IProductSupplierService
 
     public ProductSupplierService(IAppDbContext db) => _db = db;
 
-    public async Task<Result<ProductSupplierResponse>> AddAsync(Guid productId, ProductSupplierRequest request, CancellationToken ct)
+    public async Task<Result<ProductSupplierResponse>> AddAsync(Guid productId, ProductSupplierRequest request)
     {
-        if (!await _db.Set<Product>().AnyAsync(p => p.Id == productId, ct))
+        if (!await _db.Set<Product>().AnyAsync(p => p.Id == productId))
             return Error.NotFound("product_not_found", "Nie ma takiego produktu.");
 
         var supplier = await _db.Set<Supplier>()
             .AsNoTracking()
-            .FirstOrDefaultAsync(s => s.Id == request.SupplierId, ct);
+            .FirstOrDefaultAsync(s => s.Id == request.SupplierId);
 
         if (supplier is null)
             return Error.Validation("supplier_not_found", "Wybrany dostawca nie istnieje.");
@@ -26,7 +26,7 @@ public class ProductSupplierService : IProductSupplierService
             return Error.Validation("supplier_inactive", "Wybrany dostawca jest nieaktywny.");
 
         // filtr w AppDbContext ukrywa usunięte powiązania, więc ponowne dodanie po usunięciu jest dozwolone
-        if (await _db.Set<ProductSupplier>().AnyAsync(ps => ps.ProductId == productId && ps.SupplierId == request.SupplierId, ct))
+        if (await _db.Set<ProductSupplier>().AnyAsync(ps => ps.ProductId == productId && ps.SupplierId == request.SupplierId))
             return Error.Conflict("supplier_already_linked", "Ten dostawca jest już przypisany do produktu.");
 
         var link = new ProductSupplier
@@ -36,7 +36,7 @@ public class ProductSupplierService : IProductSupplierService
         };
 
         _db.Set<ProductSupplier>().Add(link);
-        await _db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync();
 
         return new ProductSupplierResponse(
             link.Id, link.ProductId, link.SupplierId, supplier.Name, supplier.IsActive, link.CreatedAt);
@@ -59,10 +59,10 @@ public class ProductSupplierService : IProductSupplierService
         return links;
     }
 
-    public async Task<Result> RemoveAsync(Guid productId, Guid supplierId, CancellationToken ct)
+    public async Task<Result> RemoveAsync(Guid productId, Guid supplierId)
     {
         var link = await _db.Set<ProductSupplier>()
-            .FirstOrDefaultAsync(ps => ps.ProductId == productId && ps.SupplierId == supplierId, ct);
+            .FirstOrDefaultAsync(ps => ps.ProductId == productId && ps.SupplierId == supplierId);
 
         if (link is null)
             return Error.NotFound("product_supplier_not_found", "Ten dostawca nie jest przypisany do produktu.");
@@ -70,7 +70,7 @@ public class ProductSupplierService : IProductSupplierService
         // miękkie usunięcie: rekord zostaje w bazie, filtr go ukrywa
         link.SoftDelete(DateTime.UtcNow);
 
-        await _db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync();
 
         return Result.Success();
     }

@@ -8,13 +8,13 @@ public class FakeCategoryService : ICategoryService
     public bool CreateCalled { get; private set; }
     public bool UpdateCalled { get; private set; }
 
-    public Task<Result<CategoryResponse>> CreateAsync(CategoryRequest request, CancellationToken ct)
+    public Task<Result<CategoryResponse>> CreateAsync(CategoryRequest request)
     {
         CreateCalled = true;
         return Task.FromResult<Result<CategoryResponse>>(ToResponse(request));
     }
 
-    public Task<Result<CategoryResponse>> UpdateAsync(Guid id, CategoryRequest request, CancellationToken ct)
+    public Task<Result<CategoryResponse>> UpdateAsync(Guid id, CategoryRequest request)
     {
         UpdateCalled = true;
         return Task.FromResult<Result<CategoryResponse>>(ToResponse(request));
@@ -26,10 +26,10 @@ public class FakeCategoryService : ICategoryService
     public Task<Result<List<CategoryResponse>>> ListAsync(bool includeInactive, CancellationToken ct)
         => throw new NotImplementedException();
 
-    public Task<Result> DeactivateAsync(Guid id, CancellationToken ct)
+    public Task<Result> DeactivateAsync(Guid id)
         => throw new NotImplementedException();
 
-    public Task<Result> ActivateAsync(Guid id, CancellationToken ct)
+    public Task<Result> ActivateAsync(Guid id)
         => throw new NotImplementedException();
 
     private static CategoryResponse ToResponse(CategoryRequest r) => new(

@@ -8,13 +8,13 @@ public class FakeDictionaryService : IDictionaryService
     public bool CreateCalled { get; private set; }
     public bool UpdateCalled { get; private set; }
 
-    public Task<Result<DictionaryResponse>> CreateAsync(DictionaryRequest request, CancellationToken ct)
+    public Task<Result<DictionaryResponse>> CreateAsync(DictionaryRequest request)
     {
         CreateCalled = true;
         return Task.FromResult<Result<DictionaryResponse>>(ToResponse(request));
     }
 
-    public Task<Result<DictionaryResponse>> UpdateAsync(Guid id, DictionaryRequest request, CancellationToken ct)
+    public Task<Result<DictionaryResponse>> UpdateAsync(Guid id, DictionaryRequest request)
     {
         UpdateCalled = true;
         return Task.FromResult<Result<DictionaryResponse>>(ToResponse(request));
@@ -26,10 +26,10 @@ public class FakeDictionaryService : IDictionaryService
     public Task<Result<List<DictionaryResponse>>> ListAsync(bool includeInactive, CancellationToken ct)
         => throw new NotImplementedException();
 
-    public Task<Result> DeactivateAsync(Guid id, CancellationToken ct)
+    public Task<Result> DeactivateAsync(Guid id)
         => throw new NotImplementedException();
 
-    public Task<Result> ActivateAsync(Guid id, CancellationToken ct)
+    public Task<Result> ActivateAsync(Guid id)
         => throw new NotImplementedException();
 
     private static DictionaryResponse ToResponse(DictionaryRequest r) => new(

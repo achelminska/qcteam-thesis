@@ -21,7 +21,7 @@ public class CreateSpecificationHandlerTests
         var fake = new FakeSpecificationService();
         var handler = new CreateSpecificationHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest(), CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest());
 
         Assert.True(result.IsSuccess);
         Assert.Equal("Brix", result.Value!.Name);
@@ -34,7 +34,7 @@ public class CreateSpecificationHandlerTests
         var fake = new FakeSpecificationService();
         var handler = new CreateSpecificationHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { Max = null }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { Max = null });
 
         Assert.True(result.IsSuccess);
         Assert.True(fake.CreateCalled);
@@ -46,7 +46,7 @@ public class CreateSpecificationHandlerTests
         var fake = new FakeSpecificationService();
         var handler = new CreateSpecificationHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { Min = null }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { Min = null });
 
         Assert.True(result.IsSuccess);
         Assert.True(fake.CreateCalled);
@@ -58,7 +58,7 @@ public class CreateSpecificationHandlerTests
         var fake = new FakeSpecificationService();
         var handler = new CreateSpecificationHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { Min = 12m, Max = 12m }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { Min = 12m, Max = 12m });
 
         Assert.True(result.IsSuccess);
         Assert.True(fake.CreateCalled);
@@ -70,7 +70,7 @@ public class CreateSpecificationHandlerTests
         var fake = new FakeSpecificationService();
         var handler = new CreateSpecificationHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { Name = " " }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { Name = " " });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("name_required", result.Error!.Code);
@@ -83,7 +83,7 @@ public class CreateSpecificationHandlerTests
         var fake = new FakeSpecificationService();
         var handler = new CreateSpecificationHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { Unit = "" }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { Unit = "" });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("unit_required", result.Error!.Code);
@@ -96,7 +96,7 @@ public class CreateSpecificationHandlerTests
         var fake = new FakeSpecificationService();
         var handler = new CreateSpecificationHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { CategoryId = null }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { CategoryId = null });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("specification_owner_required", result.Error!.Code);
@@ -109,7 +109,7 @@ public class CreateSpecificationHandlerTests
         var fake = new FakeSpecificationService();
         var handler = new CreateSpecificationHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { ProductId = Guid.NewGuid() }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { ProductId = Guid.NewGuid() });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("specification_owner_conflict", result.Error!.Code);
@@ -122,7 +122,7 @@ public class CreateSpecificationHandlerTests
         var fake = new FakeSpecificationService();
         var handler = new CreateSpecificationHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { Min = null, Max = null }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { Min = null, Max = null });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("limit_required", result.Error!.Code);
@@ -135,7 +135,7 @@ public class CreateSpecificationHandlerTests
         var fake = new FakeSpecificationService();
         var handler = new CreateSpecificationHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { Min = 15m, Max = 10m }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { Min = 15m, Max = 10m });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("limits_invalid", result.Error!.Code);
@@ -148,7 +148,7 @@ public class CreateSpecificationHandlerTests
         var fake = new FakeSpecificationService();
         var handler = new CreateSpecificationHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { Basis = (SpecificationBasis)99 }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { Basis = (SpecificationBasis)99 });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("basis_invalid", result.Error!.Code);

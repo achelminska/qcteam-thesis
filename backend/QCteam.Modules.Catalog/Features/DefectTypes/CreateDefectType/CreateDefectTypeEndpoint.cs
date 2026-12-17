@@ -15,9 +15,9 @@ public class CreateDefectTypeEndpoint : ApiControllerBase
     [Authorize(Roles = AuthRoles.Head)]
     [HttpPost]
     [ProducesResponseType(typeof(DefectTypeResponse), StatusCodes.Status201Created)]
-    public async Task<ActionResult<DefectTypeResponse>> Create(DefectTypeRequest request, CancellationToken ct)
+    public async Task<ActionResult<DefectTypeResponse>> Create(DefectTypeRequest request)
     {
-        var result = await _handler.HandleAsync(request, ct);
+        var result = await _handler.HandleAsync(request);
 
         if (!result.IsSuccess)
             return Problem(result.Error!);

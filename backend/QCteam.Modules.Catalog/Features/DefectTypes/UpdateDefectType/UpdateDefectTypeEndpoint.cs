@@ -13,6 +13,6 @@ public class UpdateDefectTypeEndpoint : ApiControllerBase
 
     [Authorize(Roles = AuthRoles.Head)]
     [HttpPut("{id:guid}")]
-    public async Task<ActionResult<DefectTypeResponse>> Update(Guid id, DefectTypeRequest request, CancellationToken ct)
-        => ToActionResult(await _handler.HandleAsync(id, request, ct));
+    public async Task<ActionResult<DefectTypeResponse>> Update(Guid id, DefectTypeRequest request)
+        => ToActionResult(await _handler.HandleAsync(id, request));
 }

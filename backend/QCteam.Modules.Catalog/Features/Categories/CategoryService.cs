@@ -10,9 +10,9 @@ public class CategoryService : ICategoryService
 
     public CategoryService(IAppDbContext db) => _db = db;
 
-    public async Task<Result<CategoryResponse>> CreateAsync(CategoryRequest request, CancellationToken ct)
+    public async Task<Result<CategoryResponse>> CreateAsync(CategoryRequest request)
     {
-        var parentError = await CheckParentAsync(request.ParentId, ct);
+        var parentError = await CheckParentAsync(request.ParentId);
         if (parentError is not null)
             return parentError;
 
@@ -24,7 +24,7 @@ public class CategoryService : ICategoryService
         };
 
         _db.Set<Category>().Add(category);
-        await _db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync();
 
         return ToResponse(category);
     }
@@ -55,9 +55,9 @@ public class CategoryService : ICategoryService
         return categories.Select(ToResponse).ToList();
     }
 
-    public async Task<Result<CategoryResponse>> UpdateAsync(Guid id, CategoryRequest request, CancellationToken ct)
+    public async Task<Result<CategoryResponse>> UpdateAsync(Guid id, CategoryRequest request)
     {
-        var category = await _db.Set<Category>().FirstOrDefaultAsync(c => c.Id == id, ct);
+        var category = await _db.Set<Category>().FirstOrDefaultAsync(c => c.Id == id);
 
         if (category is null)
             return Error.NotFound("category_not_found", "Nie ma takiej kategorii.");
@@ -67,10 +67,10 @@ public class CategoryService : ICategoryService
             return Error.Validation("category_parent_self", "Kategoria nie może być swoim własnym rodzicem.");
 
         // kategoria, która ma już podkategorie, nie może sama dostać rodzica (wyszłyby trzy poziomy)
-        if (request.ParentId is not null && await _db.Set<Category>().AnyAsync(c => c.ParentId == id, ct))
+        if (request.ParentId is not null && await _db.Set<Category>().AnyAsync(c => c.ParentId == id))
             return Error.Validation("category_depth_exceeded", "Kategoria z podkategoriami nie może zostać podkategorią.");
 
-        var parentError = await CheckParentAsync(request.ParentId, ct);
+        var parentError = await CheckParentAsync(request.ParentId);
         if (parentError is not null)
             return parentError;
 
@@ -78,36 +78,36 @@ public class CategoryService : ICategoryService
         category.ParentId = request.ParentId;
         category.SortOrder = request.SortOrder;
 
-        await _db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync();
 
         return ToResponse(category);
     }
 
-    public async Task<Result> DeactivateAsync(Guid id, CancellationToken ct)
+    public async Task<Result> DeactivateAsync(Guid id)
     {
-        var category = await _db.Set<Category>().FirstOrDefaultAsync(c => c.Id == id, ct);
+        var category = await _db.Set<Category>().FirstOrDefaultAsync(c => c.Id == id);
 
         if (category is null)
             return Error.NotFound("category_not_found", "Nie ma takiej kategorii.");
 
         // nieaktywne podkategorie nie blokują, ale aktywna podkategoria zostałaby bez aktywnego rodzica
-        if (await _db.Set<Category>().AnyAsync(c => c.ParentId == id && c.IsActive, ct))
+        if (await _db.Set<Category>().AnyAsync(c => c.ParentId == id && c.IsActive))
             return Error.Conflict("category_has_children", "Nie można dezaktywować kategorii, która ma aktywne podkategorie.");
 
         // produkt nie może zostać aktywny w nieaktywnej kategorii
-        if (await _db.Set<Product>().AnyAsync(p => p.CategoryId == id && p.IsActive, ct))
+        if (await _db.Set<Product>().AnyAsync(p => p.CategoryId == id && p.IsActive))
             return Error.Conflict("category_has_products", "Nie można dezaktywować kategorii, która ma aktywne produkty.");
 
         category.IsActive = false;
 
-        await _db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync();
 
         return Result.Success();
     }
 
-    public async Task<Result> ActivateAsync(Guid id, CancellationToken ct)
+    public async Task<Result> ActivateAsync(Guid id)
     {
-        var category = await _db.Set<Category>().FirstOrDefaultAsync(c => c.Id == id, ct);
+        var category = await _db.Set<Category>().FirstOrDefaultAsync(c => c.Id == id);
 
         if (category is null)
             return Error.NotFound("category_not_found", "Nie ma takiej kategorii.");
@@ -116,7 +116,7 @@ public class CategoryService : ICategoryService
         if (category.ParentId is not null)
         {
             var parentActive = await _db.Set<Category>()
-                .AnyAsync(c => c.Id == category.ParentId && c.IsActive, ct);
+                .AnyAsync(c => c.Id == category.ParentId && c.IsActive);
 
             if (!parentActive)
                 return Error.Conflict("parent_inactive", "Nie można aktywować podkategorii, której kategoria nadrzędna jest nieaktywna.");
@@ -124,21 +124,21 @@ public class CategoryService : ICategoryService
 
         category.IsActive = true;
 
-        await _db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync();
 
         return Result.Success();
     }
 
     // Sprawdza, czy wskazany rodzic istnieje i czy jest kategorią główną (inaczej byłyby trzy poziomy).
     // Zwraca Error albo null, gdy wszystko jest w porządku.
-    private async Task<Error?> CheckParentAsync(Guid? parentId, CancellationToken ct)
+    private async Task<Error?> CheckParentAsync(Guid? parentId)
     {
         if (parentId is null)
             return null;
 
         var parent = await _db.Set<Category>()
             .AsNoTracking()
-            .FirstOrDefaultAsync(c => c.Id == parentId.Value, ct);
+            .FirstOrDefaultAsync(c => c.Id == parentId.Value);
 
         if (parent is null)
             return Error.Validation("parent_not_found", "Wybrana kategoria nadrzędna nie istnieje.");

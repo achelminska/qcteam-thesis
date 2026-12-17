@@ -12,7 +12,7 @@ public class UpdateSupplierHandlerTests
         var handler = new UpdateSupplierHandler(fake);
         var request = new SupplierRequest("Fresh Fields", null, "a@b.nl", null, null);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), request, CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), request);
 
         Assert.True(result.IsSuccess);
         Assert.Equal("Fresh Fields", result.Value!.Name);
@@ -26,7 +26,7 @@ public class UpdateSupplierHandlerTests
         var handler = new UpdateSupplierHandler(fake);
         var request = new SupplierRequest("", null, null, null, null);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), request, CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), request);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("name_required", result.Error!.Code);
@@ -40,7 +40,7 @@ public class UpdateSupplierHandlerTests
         var handler = new UpdateSupplierHandler(fake);
         var request = new SupplierRequest("Fresh Fields", null, "bez-malpy", null, null);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), request, CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), request);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("email_invalid", result.Error!.Code);
@@ -54,7 +54,7 @@ public class UpdateSupplierHandlerTests
         var handler = new UpdateSupplierHandler(fake);
         var request = new SupplierRequest(new string('A', 201), null, null, null, null);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), request, CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), request);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("name_too_long", result.Error!.Code);
@@ -68,7 +68,7 @@ public class UpdateSupplierHandlerTests
         var handler = new UpdateSupplierHandler(fake);
         var request = new SupplierRequest("   ", null, null, null, null);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), request, CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), request);
 
         Assert.False(result.IsSuccess);
         Assert.Equal("name_required", result.Error!.Code);

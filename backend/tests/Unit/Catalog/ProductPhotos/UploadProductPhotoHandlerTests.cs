@@ -13,7 +13,7 @@ public class UploadProductPhotoHandlerTests
         var fake = new FakeProductPhotoService();
         var handler = new UploadProductPhotoHandler(fake);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), ValidUpload(), CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), ValidUpload());
 
         Assert.True(result.IsSuccess);
         Assert.True(fake.UploadCalled);
@@ -25,7 +25,7 @@ public class UploadProductPhotoHandlerTests
         var fake = new FakeProductPhotoService();
         var handler = new UploadProductPhotoHandler(fake);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), ValidUpload() with { ContentType = "IMAGE/PNG" }, CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), ValidUpload() with { ContentType = "IMAGE/PNG" });
 
         Assert.True(result.IsSuccess);
         Assert.True(fake.UploadCalled);
@@ -37,7 +37,7 @@ public class UploadProductPhotoHandlerTests
         var fake = new FakeProductPhotoService();
         var handler = new UploadProductPhotoHandler(fake);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), ValidUpload() with { Length = 0 }, CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), ValidUpload() with { Length = 0 });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("file_required", result.Error!.Code);
@@ -50,7 +50,7 @@ public class UploadProductPhotoHandlerTests
         var fake = new FakeProductPhotoService();
         var handler = new UploadProductPhotoHandler(fake);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), ValidUpload() with { Length = ImageFormat.MaxBytes + 1 }, CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), ValidUpload() with { Length = ImageFormat.MaxBytes + 1 });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("file_too_large", result.Error!.Code);
@@ -63,7 +63,7 @@ public class UploadProductPhotoHandlerTests
         var fake = new FakeProductPhotoService();
         var handler = new UploadProductPhotoHandler(fake);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), ValidUpload() with { Length = ImageFormat.MaxBytes }, CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), ValidUpload() with { Length = ImageFormat.MaxBytes });
 
         Assert.True(result.IsSuccess);
         Assert.True(fake.UploadCalled);
@@ -79,7 +79,7 @@ public class UploadProductPhotoHandlerTests
         var fake = new FakeProductPhotoService();
         var handler = new UploadProductPhotoHandler(fake);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), ValidUpload() with { ContentType = contentType }, CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), ValidUpload() with { ContentType = contentType });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("file_type_not_allowed", result.Error!.Code);

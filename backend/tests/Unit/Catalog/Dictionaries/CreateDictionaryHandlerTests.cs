@@ -11,7 +11,7 @@ public class CreateDictionaryHandlerTests
         var fake = new FakeDictionaryService();
         var handler = new CreateDictionaryHandler(fake);
 
-        var result = await handler.HandleAsync(new DictionaryRequest("Stan opakowania"), CancellationToken.None);
+        var result = await handler.HandleAsync(new DictionaryRequest("Stan opakowania"));
 
         Assert.True(result.IsSuccess);
         Assert.Equal("Stan opakowania", result.Value!.Name);
@@ -24,7 +24,7 @@ public class CreateDictionaryHandlerTests
         var fake = new FakeDictionaryService();
         var handler = new CreateDictionaryHandler(fake);
 
-        var result = await handler.HandleAsync(new DictionaryRequest("  "), CancellationToken.None);
+        var result = await handler.HandleAsync(new DictionaryRequest("  "));
 
         Assert.False(result.IsSuccess);
         Assert.Equal("name_required", result.Error!.Code);
@@ -37,7 +37,7 @@ public class CreateDictionaryHandlerTests
         var fake = new FakeDictionaryService();
         var handler = new CreateDictionaryHandler(fake);
 
-        var result = await handler.HandleAsync(new DictionaryRequest(new string('A', 201)), CancellationToken.None);
+        var result = await handler.HandleAsync(new DictionaryRequest(new string('A', 201)));
 
         Assert.False(result.IsSuccess);
         Assert.Equal("name_too_long", result.Error!.Code);

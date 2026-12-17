@@ -18,23 +18,23 @@ public class ProductPhotoService : IProductPhotoService
         _storage = storage;
     }
 
-    public async Task<Result<ProductPhotoResponse>> UploadAsync(Guid productId, ProductPhotoUpload upload, CancellationToken ct)
+    public async Task<Result<ProductPhotoResponse>> UploadAsync(Guid productId, ProductPhotoUpload upload)
     {
-        if (!await _db.Set<Product>().AnyAsync(p => p.Id == productId, ct))
+        if (!await _db.Set<Product>().AnyAsync(p => p.Id == productId))
             return Error.NotFound("product_not_found", "Nie ma takiego produktu.");
 
         // filtr w AppDbContext ukrywa usunięte zdjęcia, więc limit liczy tylko aktualne
         var sortOrders = await _db.Set<ProductPhoto>()
             .Where(p => p.ProductId == productId)
             .Select(p => p.SortOrder)
-            .ToListAsync(ct);
+            .ToListAsync();
 
         if (sortOrders.Count >= MaxPhotosPerProduct)
             return Error.Conflict("photo_limit_reached", $"Produkt może mieć maksymalnie {MaxPhotosPerProduct} zdjęć.");
 
         // plik czytamy do pamięci (max 5 MB), żeby sprawdzić jego zawartość przed zapisem
         using var buffer = new MemoryStream();
-        await upload.Content.CopyToAsync(buffer, ct);
+        await upload.Content.CopyToAsync(buffer);
 
         if (buffer.Length > ImageFormat.MaxBytes)
             return Error.Validation("file_too_large", "Zdjęcie może mieć maksymalnie 5 MB.");
@@ -50,7 +50,7 @@ public class ProductPhotoService : IProductPhotoService
         var key = $"products/{productId}/{id}{extension}";
 
         buffer.Position = 0;
-        await _storage.SaveAsync(key, buffer, ct);
+        await _storage.SaveAsync(key, buffer, CancellationToken.None);
 
         var photo = new ProductPhoto
         {
@@ -65,7 +65,7 @@ public class ProductPhotoService : IProductPhotoService
 
         try
         {
-            await _db.SaveChangesAsync(ct);
+            await _db.SaveChangesAsync();
         }
         catch
         {
@@ -110,10 +110,10 @@ public class ProductPhotoService : IProductPhotoService
         return new ProductPhotoFile(stream, ImageFormat.ContentTypeFor(key));
     }
 
-    public async Task<Result> DeleteAsync(Guid productId, Guid photoId, CancellationToken ct)
+    public async Task<Result> DeleteAsync(Guid productId, Guid photoId)
     {
         var photo = await _db.Set<ProductPhoto>()
-            .FirstOrDefaultAsync(p => p.Id == photoId && p.ProductId == productId, ct);
+            .FirstOrDefaultAsync(p => p.Id == photoId && p.ProductId == productId);
 
         if (photo is null)
             return Error.NotFound("photo_not_found", "Nie ma takiego zdjęcia.");
@@ -122,14 +122,14 @@ public class ProductPhotoService : IProductPhotoService
         // sam plik, który zajmuje miejsce, usuwamy z magazynu od razu
         photo.SoftDelete(DateTime.UtcNow);
 
-        await _db.SaveChangesAsync(ct);
+        await _db.SaveChangesAsync();
 
         try
         {
-            await _storage.DeleteAsync(photo.FileKey, ct);
+            await _storage.DeleteAsync(photo.FileKey, CancellationToken.None);
 
             if (photo.ThumbKey != photo.FileKey)
-                await _storage.DeleteAsync(photo.ThumbKey, ct);
+                await _storage.DeleteAsync(photo.ThumbKey, CancellationToken.None);
         }
         catch (IOException)
         {

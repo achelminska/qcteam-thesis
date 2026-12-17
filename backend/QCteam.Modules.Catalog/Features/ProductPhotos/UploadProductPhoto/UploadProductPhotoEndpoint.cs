@@ -16,12 +16,12 @@ public class UploadProductPhotoEndpoint : ApiControllerBase
     [HttpPost]
     [Consumes("multipart/form-data")]
     [ProducesResponseType(typeof(ProductPhotoResponse), StatusCodes.Status201Created)]
-    public async Task<ActionResult<ProductPhotoResponse>> Upload(Guid productId, [FromForm] UploadProductPhotoForm form, CancellationToken ct)
+    public async Task<ActionResult<ProductPhotoResponse>> Upload(Guid productId, [FromForm] UploadProductPhotoForm form)
     {
         var file = form.File;
         await using var stream = file.OpenReadStream();
 
-        var result = await _handler.HandleAsync(productId, new ProductPhotoUpload(stream, file.ContentType, file.Length), ct);
+        var result = await _handler.HandleAsync(productId, new ProductPhotoUpload(stream, file.ContentType, file.Length));
 
         if (!result.IsSuccess)
             return Problem(result.Error!);

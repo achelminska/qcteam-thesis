@@ -7,7 +7,7 @@ public class FakeProductPhotoService : IProductPhotoService
 {
     public bool UploadCalled { get; private set; }
 
-    public Task<Result<ProductPhotoResponse>> UploadAsync(Guid productId, ProductPhotoUpload upload, CancellationToken ct)
+    public Task<Result<ProductPhotoResponse>> UploadAsync(Guid productId, ProductPhotoUpload upload)
     {
         UploadCalled = true;
         var id = Guid.NewGuid();
@@ -21,6 +21,6 @@ public class FakeProductPhotoService : IProductPhotoService
     public Task<Result<ProductPhotoFile>> GetFileAsync(Guid productId, Guid photoId, bool thumbnail, CancellationToken ct)
         => throw new NotImplementedException();
 
-    public Task<Result> DeleteAsync(Guid productId, Guid photoId, CancellationToken ct)
+    public Task<Result> DeleteAsync(Guid productId, Guid photoId)
         => throw new NotImplementedException();
 }

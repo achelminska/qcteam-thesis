@@ -8,12 +8,12 @@ public class UpdateDefectTypeHandler
 
     public UpdateDefectTypeHandler(IDefectTypeService service) => _service = service;
 
-    public async Task<Result<DefectTypeResponse>> HandleAsync(Guid id, DefectTypeRequest request, CancellationToken ct)
+    public async Task<Result<DefectTypeResponse>> HandleAsync(Guid id, DefectTypeRequest request)
     {
         var error = DefectTypeRequestValidation.Check(request);
         if (error is not null)
             return error;
 
-        return await _service.UpdateAsync(id, request, ct);
+        return await _service.UpdateAsync(id, request);
     }
 }

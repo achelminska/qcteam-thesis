@@ -23,7 +23,7 @@ public class CreateProductHandlerTests
         var fake = new FakeProductService();
         var handler = new CreateProductHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest(), CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest());
 
         Assert.True(result.IsSuccess);
         Assert.Equal("Banany", result.Value!.Name);
@@ -46,7 +46,7 @@ public class CreateProductHandlerTests
             ConsumerAppUrl = "https://example.com/banany"
         };
 
-        var result = await handler.HandleAsync(request, CancellationToken.None);
+        var result = await handler.HandleAsync(request);
 
         Assert.True(result.IsSuccess);
         Assert.True(fake.CreateCalled);
@@ -58,7 +58,7 @@ public class CreateProductHandlerTests
         var fake = new FakeProductService();
         var handler = new CreateProductHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { ArticleId = "  " }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { ArticleId = "  " });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("article_id_required", result.Error!.Code);
@@ -71,7 +71,7 @@ public class CreateProductHandlerTests
         var fake = new FakeProductService();
         var handler = new CreateProductHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { Name = "" }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { Name = "" });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("name_required", result.Error!.Code);
@@ -84,7 +84,7 @@ public class CreateProductHandlerTests
         var fake = new FakeProductService();
         var handler = new CreateProductHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { Name = new string('A', 201) }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { Name = new string('A', 201) });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("name_too_long", result.Error!.Code);
@@ -97,7 +97,7 @@ public class CreateProductHandlerTests
         var fake = new FakeProductService();
         var handler = new CreateProductHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { CategoryId = Guid.Empty }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { CategoryId = Guid.Empty });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("category_required", result.Error!.Code);
@@ -110,7 +110,7 @@ public class CreateProductHandlerTests
         var fake = new FakeProductService();
         var handler = new CreateProductHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { CusPerTu = 0 }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { CusPerTu = 0 });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("quantity_invalid", result.Error!.Code);
@@ -123,7 +123,7 @@ public class CreateProductHandlerTests
         var fake = new FakeProductService();
         var handler = new CreateProductHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { WeightPerCu = -1m }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { WeightPerCu = -1m });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("quantity_invalid", result.Error!.Code);
@@ -136,7 +136,7 @@ public class CreateProductHandlerTests
         var fake = new FakeProductService();
         var handler = new CreateProductHandler(fake);
 
-        var result = await handler.HandleAsync(ValidRequest() with { ConsumerAppUrl = "to nie jest link" }, CancellationToken.None);
+        var result = await handler.HandleAsync(ValidRequest() with { ConsumerAppUrl = "to nie jest link" });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("consumer_app_url_invalid", result.Error!.Code);

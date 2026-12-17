@@ -8,13 +8,13 @@ public class SetCategoryActiveHandler
 
     public SetCategoryActiveHandler(ICategoryService service) => _service = service;
 
-    public async Task<Result> HandleAsync(Guid id, SetActiveRequest request, CancellationToken ct)
+    public async Task<Result> HandleAsync(Guid id, SetActiveRequest request)
     {
         if (request.IsActive is null)
             return Error.Validation("is_active_required", "Pole isActive jest wymagane (true albo false).");
 
         return request.IsActive.Value
-            ? await _service.ActivateAsync(id, ct)
-            : await _service.DeactivateAsync(id, ct);
+            ? await _service.ActivateAsync(id)
+            : await _service.DeactivateAsync(id);
     }
 }

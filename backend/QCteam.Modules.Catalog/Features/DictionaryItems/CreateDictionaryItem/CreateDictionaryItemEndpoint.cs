@@ -15,9 +15,9 @@ public class CreateDictionaryItemEndpoint : ApiControllerBase
     [Authorize(Roles = AuthRoles.Head)]
     [HttpPost]
     [ProducesResponseType(typeof(DictionaryItemResponse), StatusCodes.Status201Created)]
-    public async Task<ActionResult<DictionaryItemResponse>> Create(Guid dictionaryId, DictionaryItemRequest request, CancellationToken ct)
+    public async Task<ActionResult<DictionaryItemResponse>> Create(Guid dictionaryId, DictionaryItemRequest request)
     {
-        var result = await _handler.HandleAsync(dictionaryId, request, ct);
+        var result = await _handler.HandleAsync(dictionaryId, request);
 
         if (!result.IsSuccess)
             return Problem(result.Error!);

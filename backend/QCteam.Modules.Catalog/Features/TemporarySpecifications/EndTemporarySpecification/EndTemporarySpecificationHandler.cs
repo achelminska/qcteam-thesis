@@ -8,6 +8,6 @@ public class EndTemporarySpecificationHandler
 
     public EndTemporarySpecificationHandler(ITemporarySpecificationService service) => _service = service;
 
-    public Task<Result> HandleAsync(Guid id, CancellationToken ct)
-        => _service.EndAsync(id, ct);
+    public Task<Result> HandleAsync(Guid id)
+        => _service.EndAsync(id);
 }

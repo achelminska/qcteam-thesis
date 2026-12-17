@@ -8,12 +8,12 @@ public class CreateDefectTypeHandler
 
     public CreateDefectTypeHandler(IDefectTypeService service) => _service = service;
 
-    public async Task<Result<DefectTypeResponse>> HandleAsync(DefectTypeRequest request, CancellationToken ct)
+    public async Task<Result<DefectTypeResponse>> HandleAsync(DefectTypeRequest request)
     {
         var error = DefectTypeRequestValidation.Check(request);
         if (error is not null)
             return error;
 
-        return await _service.CreateAsync(request, ct);
+        return await _service.CreateAsync(request);
     }
 }

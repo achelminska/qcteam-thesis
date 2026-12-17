@@ -8,13 +8,13 @@ public class FakeProductService : IProductService
     public bool CreateCalled { get; private set; }
     public bool UpdateCalled { get; private set; }
 
-    public Task<Result<ProductResponse>> CreateAsync(ProductRequest request, CancellationToken ct)
+    public Task<Result<ProductResponse>> CreateAsync(ProductRequest request)
     {
         CreateCalled = true;
         return Task.FromResult<Result<ProductResponse>>(ToResponse(request));
     }
 
-    public Task<Result<ProductResponse>> UpdateAsync(Guid id, ProductRequest request, CancellationToken ct)
+    public Task<Result<ProductResponse>> UpdateAsync(Guid id, ProductRequest request)
     {
         UpdateCalled = true;
         return Task.FromResult<Result<ProductResponse>>(ToResponse(request));
@@ -26,10 +26,10 @@ public class FakeProductService : IProductService
     public Task<Result<List<ProductResponse>>> ListAsync(string? search, bool includeInactive, CancellationToken ct)
         => throw new NotImplementedException();
 
-    public Task<Result> DeactivateAsync(Guid id, CancellationToken ct)
+    public Task<Result> DeactivateAsync(Guid id)
         => throw new NotImplementedException();
 
-    public Task<Result> ActivateAsync(Guid id, CancellationToken ct)
+    public Task<Result> ActivateAsync(Guid id)
         => throw new NotImplementedException();
 
     private static ProductResponse ToResponse(ProductRequest r) => new(

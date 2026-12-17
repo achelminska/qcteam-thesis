@@ -8,13 +8,13 @@ public class SetDictionaryItemActiveHandler
 
     public SetDictionaryItemActiveHandler(IDictionaryItemService service) => _service = service;
 
-    public async Task<Result> HandleAsync(Guid dictionaryId, Guid itemId, SetActiveRequest request, CancellationToken ct)
+    public async Task<Result> HandleAsync(Guid dictionaryId, Guid itemId, SetActiveRequest request)
     {
         if (request.IsActive is null)
             return Error.Validation("is_active_required", "Pole isActive jest wymagane (true albo false).");
 
         return request.IsActive.Value
-            ? await _service.ActivateAsync(dictionaryId, itemId, ct)
-            : await _service.DeactivateAsync(dictionaryId, itemId, ct);
+            ? await _service.ActivateAsync(dictionaryId, itemId)
+            : await _service.DeactivateAsync(dictionaryId, itemId);
     }
 }

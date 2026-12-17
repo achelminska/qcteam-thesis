@@ -8,12 +8,12 @@ public class CreateProductHandler
 
     public CreateProductHandler(IProductService service) => _service = service;
 
-    public async Task<Result<ProductResponse>> HandleAsync(ProductRequest request, CancellationToken ct)
+    public async Task<Result<ProductResponse>> HandleAsync(ProductRequest request)
     {
         var error = ProductRequestValidation.Check(request);
         if (error is not null)
             return error;
 
-        return await _service.CreateAsync(request, ct);
+        return await _service.CreateAsync(request);
     }
 }

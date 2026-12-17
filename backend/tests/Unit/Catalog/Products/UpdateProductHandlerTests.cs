@@ -23,7 +23,7 @@ public class UpdateProductHandlerTests
         var fake = new FakeProductService();
         var handler = new UpdateProductHandler(fake);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), ValidRequest(), CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), ValidRequest());
 
         Assert.True(result.IsSuccess);
         Assert.Equal("Banany bio", result.Value!.Name);
@@ -36,7 +36,7 @@ public class UpdateProductHandlerTests
         var fake = new FakeProductService();
         var handler = new UpdateProductHandler(fake);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), ValidRequest() with { ArticleId = "" }, CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), ValidRequest() with { ArticleId = "" });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("article_id_required", result.Error!.Code);
@@ -49,7 +49,7 @@ public class UpdateProductHandlerTests
         var fake = new FakeProductService();
         var handler = new UpdateProductHandler(fake);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), ValidRequest() with { ArticleId = new string('1', 51) }, CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), ValidRequest() with { ArticleId = new string('1', 51) });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("article_id_too_long", result.Error!.Code);
@@ -62,7 +62,7 @@ public class UpdateProductHandlerTests
         var fake = new FakeProductService();
         var handler = new UpdateProductHandler(fake);
 
-        var result = await handler.HandleAsync(Guid.NewGuid(), ValidRequest() with { Name = "" }, CancellationToken.None);
+        var result = await handler.HandleAsync(Guid.NewGuid(), ValidRequest() with { Name = "" });
 
         Assert.False(result.IsSuccess);
         Assert.Equal("name_required", result.Error!.Code);

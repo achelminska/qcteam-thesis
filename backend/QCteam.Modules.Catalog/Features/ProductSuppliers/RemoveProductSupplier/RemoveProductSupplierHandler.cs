@@ -8,6 +8,6 @@ public class RemoveProductSupplierHandler
 
     public RemoveProductSupplierHandler(IProductSupplierService service) => _service = service;
 
-    public Task<Result> HandleAsync(Guid productId, Guid supplierId, CancellationToken ct)
-        => _service.RemoveAsync(productId, supplierId, ct);
+    public Task<Result> HandleAsync(Guid productId, Guid supplierId)
+        => _service.RemoveAsync(productId, supplierId);
 }
