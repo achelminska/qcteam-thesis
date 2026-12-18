@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using QCteam.Modules.Catalog.Domain;
 using QCteam.Modules.Identity.Domain;
@@ -5,12 +7,10 @@ using QCteam.SharedKernel;
 
 namespace QCteam.Infrastructure;
 
-public class AppDbContext : DbContext, IAppDbContext
+public class AppDbContext : IdentityUserContext<User, Guid>, IAppDbContext
 {
     public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
     {}
-
-    public DbSet<User> Users => Set<User>();
 
     public DbSet<Supplier> Suppliers => Set<Supplier>();
 
@@ -173,14 +173,19 @@ public class AppDbContext : DbContext, IAppDbContext
         {
             entity.ToTable("users", "identity");
             entity.Property(u => u.Email).IsRequired().HasMaxLength(200);
-            entity.HasIndex(u => u.Email).IsUnique();
+            // e-mail jest unikalny także dla dezaktywowanych użytkowników; Identity porównuje go w wersji znormalizowanej (wielkie litery)
+            entity.HasIndex(u => u.NormalizedEmail).HasDatabaseName("EmailIndex").IsUnique();
             entity.Property(u => u.PasswordHash).IsRequired().HasMaxLength(200);
             entity.Property(u => u.FirstName).IsRequired().HasMaxLength(200);
             entity.Property(u => u.LastName).IsRequired().HasMaxLength(200);
             entity.Property(u => u.Role).HasConversion<string>().HasMaxLength(20);
-            entity.Property(u => u.ResetTokenHash).HasMaxLength(200);
             entity.HasQueryFilter(u => u.DeletedAt == null);
         });
+
+        // pomocnicze tabele, których wymaga biblioteka Identity (my z nich nie korzystamy); trzymamy je razem z users w schemacie identity
+        modelBuilder.Entity<IdentityUserClaim<Guid>>().ToTable("user_claims", "identity");
+        modelBuilder.Entity<IdentityUserLogin<Guid>>().ToTable("user_logins", "identity");
+        modelBuilder.Entity<IdentityUserToken<Guid>>().ToTable("user_tokens", "identity");
     }
 
     public override Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
@@ -188,6 +193,20 @@ public class AppDbContext : DbContext, IAppDbContext
         var now = DateTime.UtcNow;
 
         foreach (var entry in ChangeTracker.Entries<BaseEntity>())
+        {
+            if (entry.State == EntityState.Added)
+            {
+                entry.Entity.CreatedAt = now;
+                entry.Entity.UpdatedAt = now;
+            }
+            else if (entry.State == EntityState.Modified)
+            {
+                entry.Entity.UpdatedAt = now;
+            }
+        }
+
+        // User dziedziczy po IdentityUser, a nie po BaseEntity, więc jego daty ustawiamy osobno
+        foreach (var entry in ChangeTracker.Entries<User>())
         {
             if (entry.State == EntityState.Added)
             {

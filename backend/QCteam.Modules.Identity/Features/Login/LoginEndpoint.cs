@@ -14,6 +14,6 @@ public class LoginEndpoint : ApiControllerBase
     public LoginEndpoint(LoginHandler handler) => _handler = handler;
 
     [HttpPost]
-    public async Task<ActionResult<LoginResponse>> Login(LoginRequest request, CancellationToken ct)
-        => ToActionResult(await _handler.HandleAsync(request, ct));
+    public async Task<ActionResult<LoginResponse>> Login(LoginRequest request)
+        => ToActionResult(await _handler.HandleAsync(request));
 }

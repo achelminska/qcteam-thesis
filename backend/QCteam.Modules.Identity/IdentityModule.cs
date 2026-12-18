@@ -7,7 +7,8 @@ using QCteam.Modules.Identity.Security;
 namespace QCteam.Modules.Identity;
 
 // Rejestracja wszystkiego, co należy do modułu Identity. Program.cs woła tylko AddIdentityModule(...).
-// Implementacje hashera i generatora tokenów (IPasswordHasher, ITokenService) leżą w Infrastructure.
+// UserManager i hashowanie haseł dostarcza ASP.NET Core Identity (rejestracja w Infrastructure, bo wymaga AppDbContext).
+// Generator tokenów JWT (ITokenService) też leży w Infrastructure.
 public static class IdentityModule
 {
     public static IServiceCollection AddIdentityModule(this IServiceCollection services, IConfiguration configuration)

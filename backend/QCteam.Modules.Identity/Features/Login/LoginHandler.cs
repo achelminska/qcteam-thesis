@@ -9,6 +9,6 @@ public class LoginHandler
 
     public LoginHandler(IAuthService authService) => _authService = authService;
 
-    public Task<Result<LoginResponse>> HandleAsync(LoginRequest request, CancellationToken ct)
-        => _authService.LoginAsync(request, ct);
+    public Task<Result<LoginResponse>> HandleAsync(LoginRequest request)
+        => _authService.LoginAsync(request);
 }

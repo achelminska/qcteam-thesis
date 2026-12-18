@@ -1,8 +1,7 @@
-using Microsoft.EntityFrameworkCore;
-using QCteam.Modules.Identity.Domain;
-using QCteam.Modules.Identity.Security;
-using QCteam.SharedKernel;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.DependencyInjection;
+using QCteam.Modules.Identity.Domain;
+using QCteam.SharedKernel;
 
 namespace QCteam.Infrastructure;
 
@@ -13,27 +12,30 @@ public static class DevelopmentSeeder
         if (string.IsNullOrWhiteSpace(adminPassword)) return;
 
         using var scope = services.CreateScope();
-        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-        var hasher = scope.ServiceProvider.GetRequiredService<IPasswordHasher>();
+        var users = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
 
-        await EnsureUserAsync(db, hasher, "admin@qcteam.local", "Admin", "QCteam", UserRole.Head, adminPassword);
-        await EnsureUserAsync(db, hasher, "controller@qcteam.local", "Controller", "QCteam", UserRole.Controller, adminPassword);
+        await EnsureUserAsync(users, "admin@qcteam.local", "Admin", "QCteam", UserRole.Head, adminPassword);
+        await EnsureUserAsync(users, "controller@qcteam.local", "Controller", "QCteam", UserRole.Controller, adminPassword);
     }
 
     // Konto testowe do Swaggera: Head może zapisywać w katalogu, Controller tylko czytać (403 przy zapisie).
-    private static async Task EnsureUserAsync(AppDbContext db, IPasswordHasher hasher, string email,
+    // Konta zakłada UserManager, więc hasło przechodzi przez tę samą walidację i hashowanie co w prawdziwej aplikacji.
+    private static async Task EnsureUserAsync(UserManager<User> users, string email,
         string firstName, string lastName, UserRole role, string password)
     {
-        if (await db.Users.AnyAsync(u => u.Email == email)) return;
+        if (await users.FindByEmailAsync(email) is not null) return;
 
-        db.Users.Add(new User
+        var result = await users.CreateAsync(new User
         {
+            UserName = email,
             Email = email,
             FirstName = firstName,
             LastName = lastName,
-            Role = role,
-            PasswordHash = hasher.HashPassword(password)
-        });
-        await db.SaveChangesAsync();
+            Role = role
+        }, password);
+
+        if (!result.Succeeded)
+            throw new InvalidOperationException(
+                $"Seed konta {email} nie powiódł się: {string.Join("; ", result.Errors.Select(e => e.Description))}");
     }
 }

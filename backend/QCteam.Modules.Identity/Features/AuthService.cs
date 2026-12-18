@@ -1,4 +1,4 @@
-using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Identity;
 using QCteam.Modules.Identity.Domain;
 using QCteam.Modules.Identity.Features.Contracts;
 using QCteam.Modules.Identity.Security;
@@ -8,27 +8,36 @@ namespace QCteam.Modules.Identity.Features;
 
 public class AuthService : IAuthService
 {
-    private readonly IAppDbContext _dbContext;
-    private readonly IPasswordHasher _passwordHasher;
+    private readonly UserManager<User> _userManager;
     private readonly ITokenService _tokenService;
 
-    public AuthService(IAppDbContext db, IPasswordHasher hasher, ITokenService tokens)
+    public AuthService(UserManager<User> userManager, ITokenService tokens)
     {
-        _dbContext = db;
-        _passwordHasher = hasher;
+        _userManager = userManager;
         _tokenService = tokens;
     }
 
-    public async Task<Result<LoginResponse>> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
+    // Logowanie zapisuje licznik błędnych prób, więc (zgodnie z uwagą promotora) nie przyjmuje CancellationToken.
+    public async Task<Result<LoginResponse>> LoginAsync(LoginRequest request)
     {
-        var email = request.Email.Trim().ToLowerInvariant();
+        var user = await _userManager.FindByEmailAsync(request.Email.Trim());
 
-        var user = await _dbContext.Set<User>()
-            .FirstOrDefaultAsync(u => u.Email == email && u.IsActive, cancellationToken);
+        // jeden komunikat dla każdego błędu: nie ujawniamy, czy konto istnieje, jest nieaktywne albo zablokowane
+        if (user is null || !user.IsActive || await _userManager.IsLockedOutAsync(user))
+            return InvalidCredentials();
 
-        if (user is null || !_passwordHasher.VerifyPassword(request.Password, user.PasswordHash))
-            return Error.Unauthorized("invalid_credentials", "Zły e-mail lub hasło.");
+        if (!await _userManager.CheckPasswordAsync(user, request.Password))
+        {
+            // po kilku błędnych próbach z rzędu Identity blokuje konto na kilkanaście minut
+            await _userManager.AccessFailedAsync(user);
+            return InvalidCredentials();
+        }
+
+        await _userManager.ResetAccessFailedCountAsync(user);
 
         return new LoginResponse(_tokenService.GenerateToken(user));
     }
+
+    private static Error InvalidCredentials()
+        => Error.Unauthorized("invalid_credentials", "Zły e-mail lub hasło.");
 }

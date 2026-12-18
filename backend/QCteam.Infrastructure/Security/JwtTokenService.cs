@@ -19,7 +19,7 @@ public class JwtTokenService : ITokenService
         var claims = new[]
         {
             new Claim("sub", user.Id.ToString()),
-            new Claim("email", user.Email),
+            new Claim("email", user.Email ?? string.Empty),
             new Claim("name", $"{user.FirstName} {user.LastName}"),
             new Claim("role", user.Role.ToString()),
         };
