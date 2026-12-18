@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router-dom'
 import { useAuth } from '../auth'
+import { QCWordmark } from '../brand'
 
 export default function LoginPage() {
   const { isLoggedIn, login } = useAuth()
@@ -27,9 +28,10 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-      <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-4 rounded-lg bg-white p-6 shadow">
-        <h1 className="text-xl font-semibold">Logowanie do QCteam</h1>
+    <div className="flex min-h-screen items-center justify-center bg-bg p-6 text-ink">
+      <form onSubmit={handleSubmit} className="w-full max-w-[380px] space-y-4 rounded-3xl border border-line bg-surface p-6">
+        <QCWordmark width={120} className="block text-accent" />
+        <h1>Logowanie</h1>
 
         <label className="block text-sm">
           E-mail
@@ -39,7 +41,7 @@ export default function LoginPage() {
             autoComplete="username"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 w-full rounded border border-slate-300 px-3 py-2"
+            className="mt-1 w-full"
           />
         </label>
 
@@ -51,16 +53,16 @@ export default function LoginPage() {
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 w-full rounded border border-slate-300 px-3 py-2"
+            className="mt-1 w-full"
           />
         </label>
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-bad">{error}</p>}
 
         <button
           type="submit"
           disabled={busy}
-          className="w-full rounded bg-slate-900 py-2 text-white disabled:opacity-50"
+          className="w-full rounded-xl bg-ink py-3 text-sm font-medium text-white"
         >
           {busy ? 'Logowanie…' : 'Zaloguj'}
         </button>

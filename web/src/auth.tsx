@@ -1,9 +1,11 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { api, setUnauthorizedHandler, tokenStorage } from './api'
+import { readUser, type CurrentUser } from './jwt'
 import type { LoginResponse } from './types'
 
 type AuthContextValue = {
   isLoggedIn: boolean
+  user: CurrentUser | null
   login: (email: string, password: string) => Promise<void>
   logout: () => void
 }
@@ -30,7 +32,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => setUnauthorizedHandler(logout), [])
 
   return (
-    <AuthContext.Provider value={{ isLoggedIn: token !== null, login, logout }}>
+    <AuthContext.Provider value={{ isLoggedIn: token !== null, user: token ? readUser(token) : null, login, logout }}>
       {children}
     </AuthContext.Provider>
   )

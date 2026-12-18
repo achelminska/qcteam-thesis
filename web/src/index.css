@@ -1,1 +1,104 @@
 @import "tailwindcss";
+
+/* Kolory z prototypu (jasny motyw). Z tych nazw robią się klasy: bg-surface, text-muted, border-line itd. */
+@theme {
+  --color-bg: #dee4da;
+  --color-surface: #ebefe8;
+  --color-ink: #182219;
+  --color-muted: #5c6960;
+  --color-line: #c4ccc6;
+  --color-accent: #1f5c3e;
+  --color-accent-soft: rgb(31 92 62 / 0.09);
+  --color-warn: #9c6a1e;
+  --color-warn-soft: rgb(156 106 30 / 0.1);
+  --color-ok: #1f6b45;
+  --color-ok-soft: rgb(31 107 69 / 0.1);
+  --color-bad: #a63d3d;
+  --color-bad-soft: rgb(166 61 61 / 0.09);
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+  }
+
+  body {
+    background: var(--color-bg);
+    color: var(--color-ink);
+    font-family: 'SF Pro Text', 'Segoe UI Variable', -apple-system, system-ui, 'Helvetica Neue', Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    font-variant-numeric: tabular-nums;
+  }
+
+  h1 {
+    font-size: 22px;
+    line-height: 1.2;
+    letter-spacing: -0.015em;
+    font-weight: 650;
+  }
+
+  h2 {
+    font-size: 17px;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    font-weight: 600;
+  }
+
+  input:not([type='checkbox']):not([type='radio']),
+  select,
+  textarea {
+    font: inherit;
+    color: var(--color-ink);
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: 10px;
+    min-height: 36px;
+    padding: 7px 10px;
+    outline: none;
+    transition:
+      border-color 0.12s,
+      box-shadow 0.12s;
+  }
+
+  input:focus,
+  select:focus,
+  textarea:focus {
+    border-color: var(--color-accent);
+    box-shadow: 0 0 0 3px var(--color-accent-soft);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-muted);
+  }
+
+  input[type='checkbox'],
+  input[type='radio'] {
+    accent-color: var(--color-accent);
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+    opacity: 0.6;
+  }
+
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}
+
+/* Delikatne uniesienie kafelka nad tło: jasna kreska u góry i cień pod spodem. */
+@utility shadow-lift {
+  box-shadow:
+    0 1px 0 rgb(255 255 255 / 0.75) inset,
+    0 5px 12px rgb(24 34 25 / 0.1),
+    0 1px 2px rgb(24 34 25 / 0.06);
+}

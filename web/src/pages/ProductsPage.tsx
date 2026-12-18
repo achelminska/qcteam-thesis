@@ -35,7 +35,7 @@ export default function ProductsPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-2xl font-semibold">Produkty</h1>
+      <h1>Produkty</h1>
 
       <div className="flex flex-wrap items-center gap-4">
         <input
@@ -43,7 +43,7 @@ export default function ProductsPage() {
           placeholder="Szukaj po nazwie lub numerze artykułu"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-80 max-w-full rounded border border-slate-300 px-3 py-2"
+          className="w-80 max-w-full"
         />
         <label className="flex items-center gap-2 text-sm">
           <input
@@ -55,11 +55,11 @@ export default function ProductsPage() {
         </label>
       </div>
 
-      {error && <p className="text-red-600">{error}</p>}
+      {error && <p className="text-bad">{error}</p>}
 
-      <div className="overflow-x-auto rounded-lg bg-white shadow">
+      <div className="overflow-x-auto rounded-2xl border border-line bg-surface shadow-lift">
         <table className="w-full text-left text-sm">
-          <thead className="border-b border-slate-200 text-slate-500">
+          <thead className="border-b border-line text-muted">
             <tr>
               <th className="px-4 py-3">Nr artykułu</th>
               <th className="px-4 py-3">Nazwa</th>
@@ -69,16 +69,22 @@ export default function ProductsPage() {
           </thead>
           <tbody>
             {products.map((p) => (
-              <tr key={p.id} className="border-b border-slate-100 last:border-0">
+              <tr key={p.id} className="border-b border-line last:border-0">
                 <td className="px-4 py-3 font-mono">{p.articleId}</td>
                 <td className="px-4 py-3">{p.name}</td>
                 <td className="px-4 py-3">{p.isBio ? 'Tak' : 'Nie'}</td>
-                <td className="px-4 py-3">{p.isActive ? 'Aktywny' : 'Nieaktywny'}</td>
+                <td className="px-4 py-3">
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] ${p.isActive ? 'bg-ok-soft text-ok' : 'bg-bg text-muted'}`}
+                  >
+                    {p.isActive ? 'Aktywny' : 'Nieaktywny'}
+                  </span>
+                </td>
               </tr>
             ))}
             {!loading && products.length === 0 && !error && (
               <tr>
-                <td colSpan={4} className="px-4 py-6 text-center text-slate-500">
+                <td colSpan={4} className="px-4 py-6 text-center text-muted">
                   Brak produktów.
                 </td>
               </tr>
@@ -87,7 +93,7 @@ export default function ProductsPage() {
         </table>
       </div>
 
-      {loading && <p className="text-sm text-slate-500">Ładowanie…</p>}
+      {loading && <p className="text-sm text-muted">Ładowanie…</p>}
     </div>
   )
 }
