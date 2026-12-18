@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { api, setUnauthorizedHandler, tokenStorage } from './api'
 import type { LoginResponse } from './types'
 
@@ -13,26 +13,27 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(tokenStorage.get())
 
-  const login = useCallback(async (email: string, password: string) => {
+  async function login(email: string, password: string) {
     const response = await api<LoginResponse>('/auth/login', {
       method: 'POST',
       body: JSON.stringify({ email, password }),
     })
     tokenStorage.set(response.token)
     setToken(response.token)
-  }, [])
+  }
 
-  const logout = useCallback(() => {
+  function logout() {
     tokenStorage.clear()
     setToken(null)
-  }, [])
+  }
 
-  // Wygasły token: wyloguj, a router sam odeśle na ekran logowania.
-  useEffect(() => setUnauthorizedHandler(logout), [logout])
+  useEffect(() => setUnauthorizedHandler(logout), [])
 
-  const value = useMemo(() => ({ isLoggedIn: token !== null, login, logout }), [token, login, logout])
-
-  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>
+  return (
+    <AuthContext.Provider value={{ isLoggedIn: token !== null, login, logout }}>
+      {children}
+    </AuthContext.Provider>
+  )
 }
 
 export function useAuth() {
