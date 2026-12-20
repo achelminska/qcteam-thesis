@@ -123,3 +123,12 @@ export type TemporarySpecification = {
   createdAt: string
   updatedAt: string
 }
+
+// Body dla POST i PUT /suppliers (odpowiednik SupplierRequest z backendu).
+export type SupplierRequest = {
+  name: string
+  contactPerson: string | null
+  email: string | null
+  phone: string | null
+  address: string | null
+}

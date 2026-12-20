@@ -46,7 +46,7 @@ const head: NavGroup[] = [
   {
     title: 'Reference data',
     items: [
-      { label: 'Suppliers', icon: Truck },
+      { label: 'Suppliers', icon: Truck, to: '/suppliers' },
       { label: 'Dictionaries', icon: List },
     ],
   },

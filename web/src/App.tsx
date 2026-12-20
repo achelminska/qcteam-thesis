@@ -4,6 +4,7 @@ import Layout from './Layout'
 import LoginPage from './pages/LoginPage'
 import ProductPage from './pages/ProductPage'
 import ProductsPage from './pages/ProductsPage'
+import SuppliersPage from './pages/SuppliersPage'
 
 // Wszystko poza logowaniem jest dostępne tylko po zalogowaniu.
 function RequireAuth() {
@@ -20,6 +21,7 @@ export default function App() {
           <Route path="/products" element={<ProductsPage />} />
           <Route path="/products/new" element={<ProductPage />} />
           <Route path="/products/:id" element={<ProductPage />} />
+          <Route path="/suppliers" element={<SuppliersPage />} />
           <Route path="*" element={<Navigate to="/products" replace />} />
         </Route>
       </Route>
