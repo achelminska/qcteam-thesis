@@ -132,3 +132,10 @@ export type SupplierRequest = {
   phone: string | null
   address: string | null
 }
+
+// Body dla POST i PUT /categories (odpowiednik CategoryRequest z backendu).
+export type CategoryRequest = {
+  name: string
+  parentId: string | null
+  sortOrder: number
+}
