@@ -55,3 +55,25 @@ export type ProductPhoto = {
   thumbnailUrl: string
   createdAt: string
 }
+
+export type Supplier = {
+  id: string
+  name: string
+  contactPerson: string | null
+  email: string | null
+  phone: string | null
+  address: string | null
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+  deletedAt: string | null
+}
+
+export type ProductSupplier = {
+  id: string
+  productId: string
+  supplierId: string
+  supplierName: string
+  supplierIsActive: boolean
+  createdAt: string
+}
