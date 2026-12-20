@@ -46,3 +46,12 @@ export type ProductRequest = {
   weightPerCu: number | null
   consumerAppUrl: string | null
 }
+
+export type ProductPhoto = {
+  id: string
+  productId: string
+  sortOrder: number
+  fileUrl: string
+  thumbnailUrl: string
+  createdAt: string
+}

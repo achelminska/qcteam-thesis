@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
+import ProductPhotos from '../components/ProductPhotos'
 import SelectInput from '../components/SelectInput'
 import type { Category, Product, ProductRequest } from '../types'
 
@@ -73,6 +74,7 @@ export default function ProductPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
+  const [tab, setTab] = useState<'profile' | 'photos'>('profile')
 
   // Kategorie (do listy wyboru) i, przy edycji, sam produkt.
   useEffect(() => {
@@ -167,7 +169,30 @@ export default function ProductPage() {
         )}
       </div>
 
-      <form onSubmit={save} className="space-y-6 rounded-2xl border border-line bg-surface p-5 shadow-lift">
+      {product && (
+        <div className="flex gap-1 border-b border-line">
+          {(['profile', 'photos'] as const).map((key) => (
+            <button
+              key={key}
+              type="button"
+              onClick={() => setTab(key)}
+              className={`-mb-px border-b-2 px-3 py-2 text-[13px] capitalize ${
+                tab === key ? 'border-accent font-semibold text-ink' : 'border-transparent text-muted'
+              }`}
+            >
+              {key}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {product && tab === 'photos' && <ProductPhotos productId={product.id} />}
+
+      {/* Formularz tylko chowamy (nie odmontowujemy), zeby niezapisane zmiany nie znikaly po przejsciu do zdjec. */}
+      <form
+        onSubmit={save}
+        className={`space-y-6 rounded-2xl border border-line bg-surface p-5 shadow-lift ${tab === 'profile' ? '' : 'hidden'}`}
+      >
         <fieldset className="grid gap-3 sm:grid-cols-6">
           <legend className="mb-2 text-sm font-medium">Identity</legend>
           <label className="block text-sm sm:col-span-4">
