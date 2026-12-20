@@ -77,3 +77,49 @@ export type ProductSupplier = {
   supplierIsActive: boolean
   createdAt: string
 }
+
+export type SpecificationBasis = 'Piece' | 'Cu' | 'Tu'
+
+export type Specification = {
+  id: string
+  productId: string | null
+  categoryId: string | null
+  name: string
+  unit: string
+  basis: SpecificationBasis
+  min: number | null
+  max: number | null
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+  deletedAt: string | null
+}
+
+// Body dla POST i PUT /specifications (odpowiednik SpecificationRequest z backendu).
+export type SpecificationRequest = {
+  productId: string | null
+  categoryId: string | null
+  name: string
+  unit: string
+  basis: SpecificationBasis
+  min: number | null
+  max: number | null
+}
+
+export type TemporarySpecification = {
+  id: string
+  specificationId: string | null
+  specName: string | null
+  productId: string | null
+  categoryId: string | null
+  min: number | null
+  max: number | null
+  unit: string
+  note: string | null
+  expiresAt: string
+  endedAt: string | null
+  endedHow: 'Expired' | 'Replaced' | 'Cleared' | null
+  isCurrent: boolean
+  createdAt: string
+  updatedAt: string
+}

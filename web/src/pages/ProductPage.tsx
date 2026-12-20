@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import ProductPhotos from '../components/ProductPhotos'
+import ProductSpecifications from '../components/ProductSpecifications'
 import ProductSuppliers from '../components/ProductSuppliers'
 import SelectInput from '../components/SelectInput'
 import { categoryLabel } from '../categories'
@@ -76,7 +77,7 @@ export default function ProductPage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
-  const [tab, setTab] = useState<'profile' | 'photos' | 'suppliers'>('profile')
+  const [tab, setTab] = useState<'profile' | 'photos' | 'suppliers' | 'specifications'>('profile')
 
   // Kategorie (do listy wyboru) i, przy edycji, sam produkt.
   useEffect(() => {
@@ -170,7 +171,7 @@ export default function ProductPage() {
 
       {product && (
         <div className="flex gap-1 border-b border-line">
-          {(['profile', 'photos', 'suppliers'] as const).map((key) => (
+          {(['profile', 'photos', 'suppliers', 'specifications'] as const).map((key) => (
             <button
               key={key}
               type="button"
@@ -187,6 +188,7 @@ export default function ProductPage() {
 
       {product && tab === 'photos' && <ProductPhotos productId={product.id} />}
       {product && tab === 'suppliers' && <ProductSuppliers productId={product.id} />}
+      {product && tab === 'specifications' && <ProductSpecifications productId={product.id} />}
 
       {/* Formularz tylko chowamy (nie odmontowujemy), zeby niezapisane zmiany nie znikaly po przejsciu do zdjec. */}
       <form
