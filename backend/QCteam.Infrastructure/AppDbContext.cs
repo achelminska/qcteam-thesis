@@ -61,6 +61,9 @@ public class AppDbContext : IdentityUserContext<User, Guid>, IAppDbContext
             entity.Property(p => p.Name).IsRequired().HasMaxLength(200);
             entity.Property(p => p.BarcodeCu).HasMaxLength(50);
             entity.Property(p => p.BarcodeTu).HasMaxLength(50);
+            // kody kreskowe są unikalne; w PostgreSQL wiele wartości NULL nie koliduje, więc produkty bez kodu są dozwolone
+            entity.HasIndex(p => p.BarcodeCu).IsUnique();
+            entity.HasIndex(p => p.BarcodeTu).IsUnique();
             entity.Property(p => p.WeightPerCu).HasPrecision(10, 3);
             entity.Property(p => p.ConsumerAppUrl).HasMaxLength(500);
             // Restrict = baza nie pozwoli fizycznie usunąć kategorii, do której należą produkty

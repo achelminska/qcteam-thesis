@@ -21,6 +21,9 @@ public class ProductService : IProductService
         if (await ArticleIdExistsAsync(articleId, null))
             return Error.Conflict("article_id_taken", "A product with this article ID already exists.");
 
+        if (await BarcodeExistsAsync(request, null))
+            return Error.Conflict("barcode_taken", "A product with this barcode already exists.");
+
         var product = new Product();
         Apply(product, request, articleId);
 
@@ -80,6 +83,9 @@ public class ProductService : IProductService
 
         if (await ArticleIdExistsAsync(articleId, id))
             return Error.Conflict("article_id_taken", "A product with this article ID already exists.");
+
+        if (await BarcodeExistsAsync(request, id))
+            return Error.Conflict("barcode_taken", "A product with this barcode already exists.");
 
         Apply(product, request, articleId);
 
@@ -142,14 +148,37 @@ public class ProductService : IProductService
             .IgnoreQueryFilters()
             .AnyAsync(p => p.ArticleId == articleId && p.Id != excludeId);
 
+    // Skaner dopasowuje produkt po dowolnym z kodów, więc kod musi wskazywać jeden produkt: sprawdzamy oba pola
+    // (CU i TU) u wszystkich innych produktów, także nieaktywnych i miękko usuniętych (tak samo jak przy ArticleId).
+    private Task<bool> BarcodeExistsAsync(ProductRequest request, Guid? excludeId)
+    {
+        var codes = new[] { NormalizeBarcode(request.BarcodeCu), NormalizeBarcode(request.BarcodeTu) }
+            .OfType<string>()
+            .Distinct()
+            .ToList();
+
+        if (codes.Count == 0)
+            return Task.FromResult(false);
+
+        return _db.Set<Product>()
+            .IgnoreQueryFilters()
+            .AnyAsync(p => p.Id != excludeId
+                && ((p.BarcodeCu != null && codes.Contains(p.BarcodeCu))
+                    || (p.BarcodeTu != null && codes.Contains(p.BarcodeTu))));
+    }
+
+    // Pusty kod to brak kodu (null), inaczej indeks unikalny traktowałby "" jak zwykłą wartość.
+    private static string? NormalizeBarcode(string? barcode)
+        => string.IsNullOrWhiteSpace(barcode) ? null : barcode.Trim();
+
     private static void Apply(Product product, ProductRequest request, string articleId)
     {
         product.ArticleId = articleId;
         product.Name = request.Name.Trim();
         product.CategoryId = request.CategoryId;
         product.IsBio = request.IsBio;
-        product.BarcodeCu = request.BarcodeCu;
-        product.BarcodeTu = request.BarcodeTu;
+        product.BarcodeCu = NormalizeBarcode(request.BarcodeCu);
+        product.BarcodeTu = NormalizeBarcode(request.BarcodeTu);
         product.CusPerTu = request.CusPerTu;
         product.PiecesPerCu = request.PiecesPerCu;
         product.WeightPerCu = request.WeightPerCu;

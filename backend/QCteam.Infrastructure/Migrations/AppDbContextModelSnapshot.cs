@@ -301,6 +301,12 @@ namespace QCteam.Infrastructure.Migrations
                     b.HasIndex("ArticleId")
                         .IsUnique();
 
+                    b.HasIndex("BarcodeCu")
+                        .IsUnique();
+
+                    b.HasIndex("BarcodeTu")
+                        .IsUnique();
+
                     b.HasIndex("CategoryId");
 
                     b.ToTable("products", "catalog");
