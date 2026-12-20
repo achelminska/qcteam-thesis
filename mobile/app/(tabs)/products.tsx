@@ -25,7 +25,7 @@ export default function ProductsScreen() {
         setProducts(await api<Product[]>(`/products?${query}`, { signal: controller.signal }))
       } catch (e) {
         if (controller.signal.aborted) return
-        setError(e instanceof Error ? e.message : 'Nie udało się pobrać produktów.')
+        setError(e instanceof Error ? e.message : 'Could not load products.')
       } finally {
         if (!controller.signal.aborted) setLoading(false)
       }
@@ -38,13 +38,13 @@ export default function ProductsScreen() {
   }, [search, includeInactive])
 
   return (
-    <Screen title="Produkty">
+    <Screen title="Products">
       <View style={styles.filters}>
         <View style={styles.searchBox}>
           <Feather name="search" size={15} color={colors.muted} />
           <TextInput
             style={styles.searchInput}
-            placeholder="Szukaj po nazwie lub numerze artykułu"
+            placeholder="Search by name or article ID"
             placeholderTextColor={colors.muted}
             value={search}
             onChangeText={setSearch}
@@ -54,7 +54,7 @@ export default function ProductsScreen() {
           />
         </View>
         <View style={styles.switchRow}>
-          <Text style={styles.switchLabel}>Pokaż nieaktywne</Text>
+          <Text style={styles.switchLabel}>Show inactive</Text>
           <Switch
             value={includeInactive}
             onValueChange={setIncludeInactive}
@@ -71,7 +71,7 @@ export default function ProductsScreen() {
         contentContainerStyle={styles.list}
         keyboardShouldPersistTaps="handled"
         ListHeaderComponent={loading ? <ActivityIndicator color={colors.accent} style={styles.loader} /> : undefined}
-        ListEmptyComponent={!loading && !error ? <Text style={styles.empty}>Brak produktów.</Text> : undefined}
+        ListEmptyComponent={!loading && !error ? <Text style={styles.empty}>No products.</Text> : undefined}
         renderItem={({ item }) => (
           <View style={styles.card}>
             <Text style={styles.name}>{item.name}</Text>

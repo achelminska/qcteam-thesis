@@ -26,7 +26,7 @@ export default function MenuScreen() {
         </View>
 
         <Pressable onPress={logout} style={styles.logout}>
-          <Text style={styles.logoutText}>Wyloguj</Text>
+          <Text style={styles.logoutText}>Log out</Text>
         </Pressable>
       </View>
     </Screen>

@@ -41,14 +41,14 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   } catch (e) {
     // Przerwane przez nas zapytanie (AbortController) przepuszczamy dalej bez zmian.
     if (init.signal?.aborted) throw e
-    throw new ApiError(0, 'Brak połączenia z serwerem. Sprawdź internet i adres API.')
+    throw new ApiError(0, 'Cannot reach the server. Check your internet connection and the API address.')
   }
 
   if (!response.ok) {
     // Backend zwraca ProblemDetails: w polu title jest komunikat dla użytkownika.
     const problem = await response.json().catch(() => null)
     if (response.status === 401 && token) onUnauthorized()
-    throw new ApiError(response.status, problem?.title ?? 'Coś poszło nie tak. Spróbuj ponownie.')
+    throw new ApiError(response.status, problem?.title ?? 'Something went wrong. Please try again.')
   }
 
   if (response.status === 204) return undefined as T

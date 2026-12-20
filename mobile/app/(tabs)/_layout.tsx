@@ -4,11 +4,11 @@ import { colors } from '../../src/theme'
 
 type IconName = keyof typeof Feather.glyphMap
 
-// Dolny pasek jak w prototypie: Dashboard, Produkty, Kontrole, Menu.
+// Dolny pasek jak w prototypie: Dashboard, Products, Inspections, Menu.
 const tabs: { name: string; title: string; icon: IconName }[] = [
   { name: 'index', title: 'Dashboard', icon: 'home' },
-  { name: 'products', title: 'Produkty', icon: 'package' },
-  { name: 'inspections', title: 'Kontrole', icon: 'clipboard' },
+  { name: 'products', title: 'Products', icon: 'package' },
+  { name: 'inspections', title: 'Inspections', icon: 'clipboard' },
   { name: 'menu', title: 'Menu', icon: 'menu' },
 ]
 

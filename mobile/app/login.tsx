@@ -27,7 +27,7 @@ export default function LoginScreen() {
       await login(email.trim(), password)
       // Po zalogowaniu guard w _layout.tsx sam przełączy widok na zakładki.
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Nie udało się zalogować.')
+      setError(e instanceof Error ? e.message : 'Could not log in.')
       setBusy(false)
     }
   }
@@ -37,7 +37,7 @@ export default function LoginScreen() {
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.card}>
           <QCWordmark width={120} color={colors.accent} />
-          <Text style={styles.title}>Logowanie</Text>
+          <Text style={styles.title}>Log in</Text>
 
           <Text style={styles.label}>E-mail</Text>
           <TextInput
@@ -51,7 +51,7 @@ export default function LoginScreen() {
             textContentType="username"
           />
 
-          <Text style={styles.label}>Hasło</Text>
+          <Text style={styles.label}>Password</Text>
           <TextInput
             style={styles.input}
             value={password}
@@ -70,7 +70,7 @@ export default function LoginScreen() {
             disabled={busy || !email || !password}
             style={[styles.button, (busy || !email || !password) && styles.buttonDisabled]}
           >
-            <Text style={styles.buttonText}>{busy ? 'Logowanie…' : 'Zaloguj'}</Text>
+            <Text style={styles.buttonText}>{busy ? 'Logging in…' : 'Log in'}</Text>
           </Pressable>
         </View>
       </ScrollView>
