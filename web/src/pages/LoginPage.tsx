@@ -21,7 +21,7 @@ export default function LoginPage() {
       await login(email.trim(), password)
       navigate('/products', { replace: true })
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Nie udało się zalogować.')
+      setError(e instanceof Error ? e.message : 'Could not log in.')
     } finally {
       setBusy(false)
     }
@@ -46,7 +46,7 @@ export default function LoginPage() {
         </label>
 
         <label className="block text-sm">
-          Hasło
+          Password
           <input
             type="password"
             required
@@ -64,7 +64,7 @@ export default function LoginPage() {
           disabled={busy}
           className="w-full rounded-xl bg-ink py-3 text-sm font-medium text-white"
         >
-          {busy ? 'Logowanie…' : 'Zaloguj'}
+          {busy ? 'Logging in…' : 'Log in'}
         </button>
       </form>
     </div>

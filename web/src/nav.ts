@@ -28,40 +28,40 @@ const head: NavGroup[] = [
     title: null,
     items: [
       { label: 'Dashboard', icon: LayoutDashboard },
-      { label: 'Kontrole', icon: ClipboardList },
-      { label: 'Analityka', icon: BarChart3 },
-      { label: 'Powiadomienia', icon: Bell },
+      { label: 'Inspections', icon: ClipboardList },
+      { label: 'Analytics', icon: BarChart3 },
+      { label: 'Notifications', icon: Bell },
     ],
   },
   {
-    title: 'Katalog',
+    title: 'Catalog',
     items: [
-      { label: 'Kategorie', icon: FolderTree },
-      { label: 'Typy problemów', icon: ListTree },
-      { label: 'Produkty', icon: Package, to: '/products' },
-      { label: 'Normy tymczasowe', icon: Clock },
-      { label: 'Formularze', icon: LayoutTemplate },
+      { label: 'Categories', icon: FolderTree },
+      { label: 'Problem types', icon: ListTree },
+      { label: 'Products', icon: Package, to: '/products' },
+      { label: 'Temporary specs', icon: Clock },
+      { label: 'Forms', icon: LayoutTemplate },
     ],
   },
   {
-    title: 'Dane referencyjne',
+    title: 'Reference data',
     items: [
-      { label: 'Dostawcy', icon: Truck },
-      { label: 'Słowniki', icon: List },
+      { label: 'Suppliers', icon: Truck },
+      { label: 'Dictionaries', icon: List },
     ],
   },
   {
-    title: 'Komunikacja',
+    title: 'Communication',
     items: [
-      { label: 'Ogłoszenia', icon: Megaphone },
-      { label: 'Wiadomości', icon: MessageSquare },
+      { label: 'Announcements', icon: Megaphone },
+      { label: 'Messages', icon: MessageSquare },
     ],
   },
   {
-    title: 'Administracja',
+    title: 'Administration',
     items: [
-      { label: 'Ustawienia', icon: SlidersHorizontal },
-      { label: 'Użytkownicy', icon: Users },
+      { label: 'Settings', icon: SlidersHorizontal },
+      { label: 'Users', icon: Users },
     ],
   },
 ]
@@ -71,19 +71,19 @@ const controller: NavGroup[] = [
     title: null,
     items: [
       { label: 'Dashboard', icon: LayoutDashboard },
-      { label: 'Produkty', icon: Package, to: '/products' },
-      { label: 'Historia', icon: ClipboardList },
+      { label: 'Products', icon: Package, to: '/products' },
+      { label: 'History', icon: ClipboardList },
     ],
   },
   {
-    title: 'Komunikacja',
+    title: 'Communication',
     items: [
-      { label: 'Ogłoszenia', icon: Megaphone },
-      { label: 'Wiadomości', icon: MessageSquare },
-      { label: 'Powiadomienia', icon: Bell },
+      { label: 'Announcements', icon: Megaphone },
+      { label: 'Messages', icon: MessageSquare },
+      { label: 'Notifications', icon: Bell },
     ],
   },
-  { title: 'Ja', items: [{ label: 'Profil', icon: User }] },
+  { title: 'Me', items: [{ label: 'Profile', icon: User }] },
 ]
 
 export const navFor = (role: Role | undefined): NavGroup[] => (role === 'Head' ? head : controller)

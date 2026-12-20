@@ -37,7 +37,7 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
     // Backend zwraca ProblemDetails: w polu title jest komunikat dla użytkownika.
     const problem = await response.json().catch(() => null)
     if (response.status === 401 && token) onUnauthorized()
-    throw new ApiError(response.status, problem?.title ?? 'Coś poszło nie tak. Spróbuj ponownie.')
+    throw new ApiError(response.status, problem?.title ?? 'Something went wrong. Please try again.')
   }
 
   if (response.status === 204) return undefined as T

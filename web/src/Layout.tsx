@@ -29,8 +29,8 @@ export default function Layout() {
         <button
           onClick={toggleNav}
           className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg"
-          aria-label={navOpen ? 'Zwiń menu' : 'Rozwiń menu'}
-          title={navOpen ? 'Zwiń menu' : 'Rozwiń menu'}
+          aria-label={navOpen ? 'Collapse menu' : 'Expand menu'}
+          title={navOpen ? 'Collapse menu' : 'Expand menu'}
         >
           <Menu size={18} strokeWidth={2} />
         </button>
@@ -50,7 +50,7 @@ export default function Layout() {
           </div>
           {user && <span className="hidden text-sm font-medium sm:inline">{user.name}</span>}
           <button onClick={logout} className="rounded-lg border border-line px-2 py-1 text-xs text-muted">
-            Wyloguj
+            Log out
           </button>
         </div>
       </header>
@@ -84,7 +84,7 @@ export default function Layout() {
                 // Widok, którego jeszcze nie ma: wyszarzony, bez linku.
                 if (!to) {
                   return (
-                    <span key={label} title={`${label} (wkrótce)`} className={`${itemClass} cursor-default text-muted opacity-50`}>
+                    <span key={label} title={`${label} (coming soon)`} className={`${itemClass} cursor-default text-muted opacity-50`}>
                       {content}
                     </span>
                   )
