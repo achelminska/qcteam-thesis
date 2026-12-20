@@ -37,7 +37,7 @@ const head: NavGroup[] = [
     title: 'Catalog',
     items: [
       { label: 'Categories', icon: FolderTree, to: '/categories' },
-      { label: 'Problem types', icon: ListTree },
+      { label: 'Problem types', icon: ListTree, to: '/defect-types' },
       { label: 'Products', icon: Package, to: '/products' },
       { label: 'Temporary specs', icon: Clock },
       { label: 'Forms', icon: LayoutTemplate },
@@ -47,7 +47,7 @@ const head: NavGroup[] = [
     title: 'Reference data',
     items: [
       { label: 'Suppliers', icon: Truck, to: '/suppliers' },
-      { label: 'Dictionaries', icon: List },
+      { label: 'Dictionaries', icon: List, to: '/dictionaries' },
     ],
   },
   {
