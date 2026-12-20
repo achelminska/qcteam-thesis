@@ -21,3 +21,28 @@ export type Product = {
   updatedAt: string
   deletedAt: string | null
 }
+
+export type Category = {
+  id: string
+  name: string
+  parentId: string | null
+  sortOrder: number
+  isActive: boolean
+  createdAt: string
+  updatedAt: string
+  deletedAt: string | null
+}
+
+// Body dla POST i PUT /products (odpowiednik ProductRequest z backendu).
+export type ProductRequest = {
+  articleId: string
+  name: string
+  categoryId: string
+  isBio: boolean
+  barcodeCu: string | null
+  barcodeTu: string | null
+  cusPerTu: number | null
+  piecesPerCu: number | null
+  weightPerCu: number | null
+  consumerAppUrl: string | null
+}

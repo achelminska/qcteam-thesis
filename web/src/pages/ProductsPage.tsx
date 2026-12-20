@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../api'
 import type { Product } from '../types'
 
@@ -35,7 +36,12 @@ export default function ProductsPage() {
 
   return (
     <div className="space-y-4">
-      <h1>Products</h1>
+      <div className="flex items-center justify-between gap-3">
+        <h1>Products</h1>
+        <Link to="/products/new" className="rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white">
+          New product
+        </Link>
+      </div>
 
       <div className="flex flex-wrap items-center gap-4">
         <input
@@ -71,7 +77,11 @@ export default function ProductsPage() {
             {products.map((p) => (
               <tr key={p.id} className="border-b border-line last:border-0">
                 <td className="px-4 py-3 font-mono">{p.articleId}</td>
-                <td className="px-4 py-3">{p.name}</td>
+                <td className="px-4 py-3">
+                  <Link to={`/products/${p.id}`} className="font-medium text-accent">
+                    {p.name}
+                  </Link>
+                </td>
                 <td className="px-4 py-3">{p.isBio ? 'Yes' : 'No'}</td>
                 <td className="px-4 py-3">
                   <span
