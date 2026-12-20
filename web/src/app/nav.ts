@@ -17,7 +17,7 @@ import {
   Users,
   type LucideIcon,
 } from 'lucide-react'
-import type { Role } from './jwt'
+import type { Role } from '../features/auth/jwt'
 
 // Pozycja bez "to" to widok, którego jeszcze nie ma: w menu jest widoczna, ale wyszarzona.
 export type NavItem = { label: string; icon: LucideIcon; to?: string }

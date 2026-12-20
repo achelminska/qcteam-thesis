@@ -1,12 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
-import { api } from '../api'
-import ProductPhotos from '../components/ProductPhotos'
-import ProductSpecifications from '../components/ProductSpecifications'
-import ProductSuppliers from '../components/ProductSuppliers'
-import SelectInput from '../components/SelectInput'
-import { categoryLabel } from '../categories'
-import type { Category, Product, ProductRequest } from '../types'
+import { api } from '../../lib/api'
+import ProductPhotos from './ProductPhotos'
+import ProductSpecifications from './ProductSpecifications'
+import ProductSuppliers from './ProductSuppliers'
+import SelectInput from '../../components/SelectInput'
+import { categoryLabel } from '../categories/categories'
+import type { Category } from '../categories/types'
+import type { Product, ProductRequest } from './types'
 
 // Pola formularza trzymamy jako tekst, bo tak działają inputy. Na liczby zamieniamy dopiero przy wysyłce.
 type Form = {

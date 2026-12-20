@@ -1,14 +1,14 @@
 import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
-import { useAuth } from './auth'
+import { useAuth } from '../features/auth/auth'
 import Layout from './Layout'
-import CategoriesPage from './pages/CategoriesPage'
-import DefectTypesPage from './pages/DefectTypesPage'
-import DictionariesPage from './pages/DictionariesPage'
-import LoginPage from './pages/LoginPage'
-import ProductPage from './pages/ProductPage'
-import ProductsPage from './pages/ProductsPage'
-import TemporarySpecsPage from './pages/TemporarySpecsPage'
-import SuppliersPage from './pages/SuppliersPage'
+import CategoriesPage from '../features/categories/CategoriesPage'
+import DefectTypesPage from '../features/defect-types/DefectTypesPage'
+import DictionariesPage from '../features/dictionaries/DictionariesPage'
+import LoginPage from '../features/auth/LoginPage'
+import ProductPage from '../features/products/ProductPage'
+import ProductsPage from '../features/products/ProductsPage'
+import TemporarySpecsPage from '../features/temporary-specs/TemporarySpecsPage'
+import SuppliersPage from '../features/suppliers/SuppliersPage'
 
 // Wszystko poza logowaniem jest dostępne tylko po zalogowaniu.
 function RequireAuth() {

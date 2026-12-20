@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api } from '../api'
-import { formatLimits, toNumberOrNull } from '../limits'
-import type { Specification, SpecificationBasis, SpecificationRequest } from '../types'
-import SelectInput from './SelectInput'
-import TemporarySpecifications from './TemporarySpecifications'
+import { api } from '../../lib/api'
+import { formatLimits, toNumberOrNull } from '../../lib/limits'
+import type { Specification, SpecificationBasis, SpecificationRequest } from './types'
+import SelectInput from '../../components/SelectInput'
+import TemporarySpecifications from '../temporary-specs/TemporarySpecifications'
 
 type Form = { name: string; unit: string; basis: SpecificationBasis; min: string; max: string }
 

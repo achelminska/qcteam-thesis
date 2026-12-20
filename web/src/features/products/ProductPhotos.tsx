@@ -1,7 +1,7 @@
 import { useEffect, useState, type ChangeEvent } from 'react'
-import { api } from '../api'
-import type { ProductPhoto } from '../types'
-import AuthImage from './AuthImage'
+import { api } from '../../lib/api'
+import type { ProductPhoto } from './types'
+import AuthImage from '../../components/AuthImage'
 
 // Limit z backendu (ProductPhotoService.MaxPhotosPerProduct), tu tylko do wylaczenia przycisku dodawania.
 const MAX_PHOTOS = 10

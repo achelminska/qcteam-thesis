@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api } from '../api'
-import type { Supplier, SupplierRequest } from '../types'
+import { api } from '../../lib/api'
+import type { Supplier, SupplierRequest } from './types'
 
 type Form = { name: string; contactPerson: string; email: string; phone: string; address: string }
 

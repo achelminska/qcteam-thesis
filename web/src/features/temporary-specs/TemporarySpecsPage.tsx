@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api } from '../api'
-import { categoryLabel } from '../categories'
-import { formatLimits } from '../limits'
-import { endedLabels, formatDate } from '../temporarySpecifications'
-import type { Category, Product, Specification, TemporarySpecification } from '../types'
+import { api } from '../../lib/api'
+import { categoryLabel } from '../categories/categories'
+import { formatLimits } from '../../lib/limits'
+import { endedLabels, formatDate } from './endedLabels'
+import type { Category } from '../categories/types'
+import type { Product, Specification } from '../products/types'
+import type { TemporarySpecification } from './types'
 
 export default function TemporarySpecsPage() {
   const [includeEnded, setIncludeEnded] = useState(false)

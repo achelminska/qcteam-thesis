@@ -1,7 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api } from '../api'
-import SelectInput from '../components/SelectInput'
-import type { Category, CategoryRequest } from '../types'
+import { api } from '../../lib/api'
+import SelectInput from '../../components/SelectInput'
+import type { Category, CategoryRequest } from './types'
 
 type Form = { name: string; parentId: string }
 

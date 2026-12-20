@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { api } from '../api'
-import { categoryLabel } from '../categories'
-import type { Category, Product } from '../types'
+import { api } from '../../lib/api'
+import { categoryLabel } from '../categories/categories'
+import type { Category } from '../categories/types'
+import type { Product } from './types'
 
 export default function ProductsPage() {
   const [search, setSearch] = useState('')

@@ -1,9 +1,11 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api } from '../api'
-import { categoryLabel } from '../categories'
-import SelectInput from '../components/SelectInput'
-import { toNumberOrNull } from '../limits'
-import type { Category, DefectType, DefectTypeRequest, Product } from '../types'
+import { api } from '../../lib/api'
+import { categoryLabel } from '../categories/categories'
+import SelectInput from '../../components/SelectInput'
+import { toNumberOrNull } from '../../lib/limits'
+import type { Category } from '../categories/types'
+import type { DefectType, DefectTypeRequest } from './types'
+import type { Product } from '../products/types'
 
 type Scope = 'all' | 'category' | 'product'
 type Form = { name: string; parentId: string; tolerance: string; scope: Scope; categoryId: string; productId: string }

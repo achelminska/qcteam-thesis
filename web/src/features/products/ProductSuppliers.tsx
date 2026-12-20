@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { api } from '../api'
-import type { ProductSupplier, Supplier } from '../types'
-import SelectInput from './SelectInput'
+import { api } from '../../lib/api'
+import type { ProductSupplier } from './types'
+import type { Supplier } from '../suppliers/types'
+import SelectInput from '../../components/SelectInput'
 
 export default function ProductSuppliers({ productId }: { productId: string }) {
   const [assigned, setAssigned] = useState<ProductSupplier[]>([])

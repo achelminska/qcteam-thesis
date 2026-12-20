@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { api } from '../api'
-import type { Dictionary, DictionaryItem } from '../types'
+import { api } from '../../lib/api'
+import type { Dictionary, DictionaryItem } from './types'
 
 const statusChip = (isActive: boolean) => (
   <span className={`rounded-full px-2 py-0.5 text-[11px] ${isActive ? 'bg-ok-soft text-ok' : 'bg-bg text-muted'}`}>

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { Menu } from 'lucide-react'
-import { useAuth } from './auth'
-import { QCWordmark } from './brand'
+import { useAuth } from '../features/auth/auth'
+import { QCWordmark } from '../components/brand'
 import { navFor } from './nav'
 
 const NAV_OPEN_KEY = 'qcteam.navOpen'

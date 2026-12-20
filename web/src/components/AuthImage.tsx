@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { apiBlob } from '../api'
+import { apiBlob } from '../lib/api'
 
 // Obrazek z adresu chronionego tokenem: pobieramy go z naglowkiem Authorization i pokazujemy przez adres blob.
 export default function AuthImage({ url, alt, className = '' }: { url: string; alt: string; className?: string }) {

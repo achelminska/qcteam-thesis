@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { api, setUnauthorizedHandler, tokenStorage } from './api'
+import { api, setUnauthorizedHandler, tokenStorage } from '../../lib/api'
 import { readUser, type CurrentUser } from './jwt'
 import type { LoginResponse } from './types'
 
