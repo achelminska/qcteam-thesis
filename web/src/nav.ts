@@ -39,7 +39,7 @@ const head: NavGroup[] = [
       { label: 'Categories', icon: FolderTree, to: '/categories' },
       { label: 'Problem types', icon: ListTree, to: '/defect-types' },
       { label: 'Products', icon: Package, to: '/products' },
-      { label: 'Temporary specs', icon: Clock },
+      { label: 'Temporary specs', icon: Clock, to: '/temporary-specs' },
       { label: 'Forms', icon: LayoutTemplate },
     ],
   },

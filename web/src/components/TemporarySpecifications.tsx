@@ -1,16 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { api } from '../api'
 import { formatLimits, toNumberOrNull } from '../limits'
+import { endedLabels, formatDate } from '../temporarySpecifications'
 import type { Specification, TemporarySpecification } from '../types'
 import SelectInput from './SelectInput'
 
 type Form = { specificationId: string; specName: string; unit: string; min: string; max: string; note: string; expiresAt: string }
 
 const emptyForm: Form = { specificationId: '', specName: '', unit: '', min: '', max: '', note: '', expiresAt: '' }
-
-const endedLabels = { Expired: 'Expired', Replaced: 'Replaced', Cleared: 'Ended manually' } as const
-
-const formatDate = (iso: string) => new Date(iso).toLocaleString('en-GB', { dateStyle: 'medium', timeStyle: 'short' })
 
 export default function TemporarySpecifications({ productId, specs }: { productId: string; specs: Specification[] }) {
   const [items, setItems] = useState<TemporarySpecification[]>([])

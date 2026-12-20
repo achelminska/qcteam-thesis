@@ -7,6 +7,7 @@ import DictionariesPage from './pages/DictionariesPage'
 import LoginPage from './pages/LoginPage'
 import ProductPage from './pages/ProductPage'
 import ProductsPage from './pages/ProductsPage'
+import TemporarySpecsPage from './pages/TemporarySpecsPage'
 import SuppliersPage from './pages/SuppliersPage'
 
 // Wszystko poza logowaniem jest dostępne tylko po zalogowaniu.
@@ -24,6 +25,7 @@ export default function App() {
           <Route path="/categories" element={<CategoriesPage />} />
           <Route path="/defect-types" element={<DefectTypesPage />} />
           <Route path="/dictionaries" element={<DictionariesPage />} />
+          <Route path="/temporary-specs" element={<TemporarySpecsPage />} />
           <Route path="/products" element={<ProductsPage />} />
           <Route path="/products/new" element={<ProductPage />} />
           <Route path="/products/:id" element={<ProductPage />} />
