@@ -25,7 +25,7 @@ public class DictionaryService : IDictionaryService
         var dictionary = await _db.Set<Dictionary>().FirstOrDefaultAsync(d => d.Id == id, ct);
 
         if (dictionary is null)
-            return Error.NotFound("dictionary_not_found", "Nie ma takiego słownika.");
+            return Error.NotFound("dictionary_not_found", "Dictionary not found.");
 
         return ToResponse(dictionary);
     }
@@ -48,7 +48,7 @@ public class DictionaryService : IDictionaryService
         var dictionary = await _db.Set<Dictionary>().FirstOrDefaultAsync(d => d.Id == id);
 
         if (dictionary is null)
-            return Error.NotFound("dictionary_not_found", "Nie ma takiego słownika.");
+            return Error.NotFound("dictionary_not_found", "Dictionary not found.");
 
         dictionary.Name = request.Name.Trim();
 
@@ -69,7 +69,7 @@ public class DictionaryService : IDictionaryService
         var dictionary = await _db.Set<Dictionary>().FirstOrDefaultAsync(d => d.Id == id);
 
         if (dictionary is null)
-            return Error.NotFound("dictionary_not_found", "Nie ma takiego słownika.");
+            return Error.NotFound("dictionary_not_found", "Dictionary not found.");
 
         dictionary.IsActive = isActive;
 

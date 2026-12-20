@@ -11,7 +11,7 @@ public class SetDictionaryItemActiveHandler
     public async Task<Result> HandleAsync(Guid dictionaryId, Guid itemId, SetActiveRequest request)
     {
         if (request.IsActive is null)
-            return Error.Validation("is_active_required", "Pole isActive jest wymagane (true albo false).");
+            return Error.Validation("is_active_required", "The isActive field is required (true or false).");
 
         return request.IsActive.Value
             ? await _service.ActivateAsync(dictionaryId, itemId)

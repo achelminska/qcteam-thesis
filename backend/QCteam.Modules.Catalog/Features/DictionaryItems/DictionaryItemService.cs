@@ -15,10 +15,10 @@ public class DictionaryItemService : IDictionaryItemService
         var dictionary = await _db.Set<Dictionary>().AsNoTracking().FirstOrDefaultAsync(d => d.Id == dictionaryId);
 
         if (dictionary is null)
-            return Error.NotFound("dictionary_not_found", "Nie ma takiego słownika.");
+            return Error.NotFound("dictionary_not_found", "Dictionary not found.");
 
         if (!dictionary.IsActive)
-            return Error.Conflict("dictionary_inactive", "Nie można dodawać pozycji do nieaktywnego słownika.");
+            return Error.Conflict("dictionary_inactive", "Cannot add items to an inactive dictionary.");
 
         var item = new DictionaryItem
         {
@@ -36,7 +36,7 @@ public class DictionaryItemService : IDictionaryItemService
     public async Task<Result<List<DictionaryItemResponse>>> ListAsync(Guid dictionaryId, bool includeInactive, CancellationToken ct)
     {
         if (!await _db.Set<Dictionary>().AnyAsync(d => d.Id == dictionaryId, ct))
-            return Error.NotFound("dictionary_not_found", "Nie ma takiego słownika.");
+            return Error.NotFound("dictionary_not_found", "Dictionary not found.");
 
         var query = _db.Set<DictionaryItem>().AsNoTracking().Where(i => i.DictionaryId == dictionaryId);
 
@@ -54,7 +54,7 @@ public class DictionaryItemService : IDictionaryItemService
         var item = await FindAsync(dictionaryId, itemId);
 
         if (item is null)
-            return Error.NotFound("dictionary_item_not_found", "Nie ma takiej pozycji słownika.");
+            return Error.NotFound("dictionary_item_not_found", "Dictionary item not found.");
 
         item.Value = request.Value.Trim();
         item.SortOrder = request.SortOrder;
@@ -75,7 +75,7 @@ public class DictionaryItemService : IDictionaryItemService
         var item = await FindAsync(dictionaryId, itemId);
 
         if (item is null)
-            return Error.NotFound("dictionary_item_not_found", "Nie ma takiej pozycji słownika.");
+            return Error.NotFound("dictionary_item_not_found", "Dictionary item not found.");
 
         // pozycja nie może być aktywna w nieaktywnym słowniku
         if (isActive)
@@ -83,7 +83,7 @@ public class DictionaryItemService : IDictionaryItemService
             var dictionaryActive = await _db.Set<Dictionary>().AnyAsync(d => d.Id == dictionaryId && d.IsActive);
 
             if (!dictionaryActive)
-                return Error.Conflict("dictionary_inactive", "Nie można aktywować pozycji nieaktywnego słownika.");
+                return Error.Conflict("dictionary_inactive", "Cannot activate an item of an inactive dictionary.");
         }
 
         item.IsActive = isActive;

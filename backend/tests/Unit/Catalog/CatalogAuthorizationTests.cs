@@ -50,6 +50,6 @@ public class CatalogAuthorizationTests
             .Select(a => a.Name)
             .ToList();
 
-        Assert.True(tooStrict.Count == 0, "Odczyt ma wymagać tylko zalogowania: " + string.Join(", ", tooStrict));
+        Assert.True(tooStrict.Count == 0, "Read actions must require login only: " + string.Join(", ", tooStrict));
     }
 }

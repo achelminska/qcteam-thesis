@@ -31,7 +31,7 @@ public class SpecificationService : ISpecificationService
         var specification = await _db.Set<Specification>().FirstOrDefaultAsync(s => s.Id == id, ct);
 
         if (specification is null)
-            return Error.NotFound("specification_not_found", "Nie ma takiej normy.");
+            return Error.NotFound("specification_not_found", "Specification not found.");
 
         return ToResponse(specification);
     }
@@ -60,7 +60,7 @@ public class SpecificationService : ISpecificationService
         var specification = await _db.Set<Specification>().FirstOrDefaultAsync(s => s.Id == id);
 
         if (specification is null)
-            return Error.NotFound("specification_not_found", "Nie ma takiej normy.");
+            return Error.NotFound("specification_not_found", "Specification not found.");
 
         var error = await CheckOwnerAsync(request, specification)
                     ?? await CheckNameAsync(request, specification);
@@ -79,7 +79,7 @@ public class SpecificationService : ISpecificationService
         var specification = await _db.Set<Specification>().FirstOrDefaultAsync(s => s.Id == id);
 
         if (specification is null)
-            return Error.NotFound("specification_not_found", "Nie ma takiej normy.");
+            return Error.NotFound("specification_not_found", "Specification not found.");
 
         specification.IsActive = false;
 
@@ -93,7 +93,7 @@ public class SpecificationService : ISpecificationService
         var specification = await _db.Set<Specification>().FirstOrDefaultAsync(s => s.Id == id);
 
         if (specification is null)
-            return Error.NotFound("specification_not_found", "Nie ma takiej normy.");
+            return Error.NotFound("specification_not_found", "Specification not found.");
 
         // norma nie może być aktywna u nieaktywnego właściciela (produktu albo kategorii)
         var ownerActive = specification.ProductId is not null
@@ -101,13 +101,13 @@ public class SpecificationService : ISpecificationService
             : await _db.Set<Category>().AnyAsync(c => c.Id == specification.CategoryId && c.IsActive);
 
         if (!ownerActive)
-            return Error.Conflict("owner_inactive", "Nie można aktywować normy nieaktywnego produktu lub kategorii.");
+            return Error.Conflict("owner_inactive", "Cannot activate a specification of an inactive product or category.");
 
         // dwie aktywne normy o tej samej nazwie u jednego właściciela byłyby niejednoznaczne
         var nameTaken = await NameTakenAsync(specification.ProductId, specification.CategoryId, specification.Name, specification.Id);
 
         if (nameTaken)
-            return Error.Conflict("specification_name_taken", "Aktywna norma o tej nazwie już istnieje.");
+            return Error.Conflict("specification_name_taken", "An active specification with this name already exists.");
 
         specification.IsActive = true;
 
@@ -125,10 +125,10 @@ public class SpecificationService : ISpecificationService
             var product = await _db.Set<Product>().AsNoTracking().FirstOrDefaultAsync(p => p.Id == request.ProductId);
 
             if (product is null)
-                return Error.Validation("product_not_found", "Wybrany produkt nie istnieje.");
+                return Error.Validation("product_not_found", "The selected product does not exist.");
 
             if (!product.IsActive)
-                return Error.Validation("product_inactive", "Wybrany produkt jest nieaktywny.");
+                return Error.Validation("product_inactive", "The selected product is inactive.");
         }
 
         if (request.CategoryId is not null && request.CategoryId != existing?.CategoryId)
@@ -136,10 +136,10 @@ public class SpecificationService : ISpecificationService
             var category = await _db.Set<Category>().AsNoTracking().FirstOrDefaultAsync(c => c.Id == request.CategoryId);
 
             if (category is null)
-                return Error.Validation("category_not_found", "Wybrana kategoria nie istnieje.");
+                return Error.Validation("category_not_found", "The selected category does not exist.");
 
             if (!category.IsActive)
-                return Error.Validation("category_inactive", "Wybrana kategoria jest nieaktywna.");
+                return Error.Validation("category_inactive", "The selected category is inactive.");
         }
 
         return null;
@@ -151,7 +151,7 @@ public class SpecificationService : ISpecificationService
         var taken = await NameTakenAsync(request.ProductId, request.CategoryId, request.Name.Trim(), existing?.Id);
 
         return taken
-            ? Error.Conflict("specification_name_taken", "Aktywna norma o tej nazwie już istnieje.")
+            ? Error.Conflict("specification_name_taken", "An active specification with this name already exists.")
             : null;
     }
 

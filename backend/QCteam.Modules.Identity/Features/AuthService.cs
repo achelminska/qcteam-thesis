@@ -39,5 +39,5 @@ public class AuthService : IAuthService
     }
 
     private static Error InvalidCredentials()
-        => Error.Unauthorized("invalid_credentials", "Zły e-mail lub hasło.");
+        => Error.Unauthorized("invalid_credentials", "Wrong email or password.");
 }

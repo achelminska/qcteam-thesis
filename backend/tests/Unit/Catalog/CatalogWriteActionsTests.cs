@@ -32,6 +32,6 @@ public class CatalogWriteActionsTests
             .Select(a => a.Name)
             .ToList();
 
-        Assert.True(offenders.Count == 0, "Zapis nie powinien przyjmować CancellationToken: " + string.Join(", ", offenders));
+        Assert.True(offenders.Count == 0, "Write actions must not accept CancellationToken: " + string.Join(", ", offenders));
     }
 }

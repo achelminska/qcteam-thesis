@@ -19,7 +19,7 @@ public class ProductService : IProductService
             return categoryError;
 
         if (await ArticleIdExistsAsync(articleId, null))
-            return Error.Conflict("article_id_taken", "Produkt z takim numerem artykułu już istnieje.");
+            return Error.Conflict("article_id_taken", "A product with this article ID already exists.");
 
         var product = new Product();
         Apply(product, request, articleId);
@@ -35,7 +35,7 @@ public class ProductService : IProductService
         var product = await _db.Set<Product>().FirstOrDefaultAsync(p => p.Id == id, ct);
 
         if (product is null)
-            return Error.NotFound("product_not_found", "Nie ma takiego produktu.");
+            return Error.NotFound("product_not_found", "Product not found.");
 
         return ToResponse(product);
     }
@@ -66,7 +66,7 @@ public class ProductService : IProductService
         var product = await _db.Set<Product>().FirstOrDefaultAsync(p => p.Id == id);
 
         if (product is null)
-            return Error.NotFound("product_not_found", "Nie ma takiego produktu.");
+            return Error.NotFound("product_not_found", "Product not found.");
 
         var articleId = request.ArticleId.Trim();
 
@@ -79,7 +79,7 @@ public class ProductService : IProductService
         }
 
         if (await ArticleIdExistsAsync(articleId, id))
-            return Error.Conflict("article_id_taken", "Produkt z takim numerem artykułu już istnieje.");
+            return Error.Conflict("article_id_taken", "A product with this article ID already exists.");
 
         Apply(product, request, articleId);
 
@@ -100,7 +100,7 @@ public class ProductService : IProductService
         var product = await _db.Set<Product>().FirstOrDefaultAsync(p => p.Id == id);
 
         if (product is null)
-            return Error.NotFound("product_not_found", "Nie ma takiego produktu.");
+            return Error.NotFound("product_not_found", "Product not found.");
 
         // produkt nie może być aktywny w nieaktywnej kategorii
         if (isActive)
@@ -109,7 +109,7 @@ public class ProductService : IProductService
                 .AnyAsync(c => c.Id == product.CategoryId && c.IsActive);
 
             if (!categoryActive)
-                return Error.Conflict("category_inactive", "Nie można aktywować produktu z nieaktywnej kategorii.");
+                return Error.Conflict("category_inactive", "Cannot activate a product from an inactive category.");
         }
 
         product.IsActive = isActive;
@@ -127,10 +127,10 @@ public class ProductService : IProductService
             .FirstOrDefaultAsync(c => c.Id == categoryId);
 
         if (category is null)
-            return Error.Validation("category_not_found", "Wybrana kategoria nie istnieje.");
+            return Error.Validation("category_not_found", "The selected category does not exist.");
 
         if (!category.IsActive)
-            return Error.Validation("category_inactive", "Wybrana kategoria jest nieaktywna.");
+            return Error.Validation("category_inactive", "The selected category is inactive.");
 
         return null;
     }

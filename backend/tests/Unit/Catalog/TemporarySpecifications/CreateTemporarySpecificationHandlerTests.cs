@@ -14,7 +14,7 @@ public class CreateTemporarySpecificationHandlerTests
         Min: 9m,
         Max: 12m,
         Unit: "°Bx",
-        Note: "Mniej słodka partia",
+        Note: "Less sweet batch",
         ExpiresAt: DateTime.UtcNow.AddDays(7));
 
     [Fact]
@@ -34,7 +34,7 @@ public class CreateTemporarySpecificationHandlerTests
     {
         var fake = new FakeTemporarySpecificationService();
         var handler = new CreateTemporarySpecificationHandler(fake);
-        var request = ValidRequest() with { SpecificationId = null, SpecName = "Twardość" };
+        var request = ValidRequest() with { SpecificationId = null, SpecName = "Firmness" };
 
         var result = await handler.HandleAsync(request);
 

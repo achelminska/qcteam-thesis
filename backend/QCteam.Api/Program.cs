@@ -13,7 +13,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddInfrastructure(
     builder.Configuration.GetConnectionString("Default")
-    ?? throw new InvalidOperationException("Brak ConnectionStrings:Default (user-secrets)."));
+    ?? throw new InvalidOperationException("Missing ConnectionStrings:Default (user-secrets)."));
 
 // katalog na zdjęcia: Storage:RootPath z konfiguracji, a bez niej folder uploads/ obok aplikacji (jest w .gitignore)
 builder.Services.AddLocalFileStorage(
@@ -25,7 +25,7 @@ builder.Services.AddIdentityModule(builder.Configuration);
 
 var jwt = builder.Configuration.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOptions();
 if (jwt.Key.Length < 32)
-    throw new InvalidOperationException("Jwt:Key musi mieć min. 32 znaki (user-secrets).");
+    throw new InvalidOperationException("Jwt:Key must be at least 32 characters (user-secrets).");
 
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -57,7 +57,7 @@ builder.Services.AddSwaggerGen(options =>
         Type = SecuritySchemeType.Http,
         Scheme = "bearer",
         BearerFormat = "JWT",
-        Description = "Wklej sam token (bez słowa Bearer)."
+        Description = "Paste the token only (without the word Bearer)."
     });
 
     options.AddSecurityRequirement(new OpenApiSecurityRequirement

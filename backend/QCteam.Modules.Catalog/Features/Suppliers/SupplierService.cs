@@ -33,7 +33,7 @@ public class SupplierService : ISupplierService
         var supplier = await _db.Set<Supplier>().FirstOrDefaultAsync(s => s.Id == id, ct);
 
         if (supplier is null)
-            return Error.NotFound("supplier_not_found", "Nie ma takiego dostawcy.");
+            return Error.NotFound("supplier_not_found", "Supplier not found.");
 
         return ToResponse(supplier);
     }
@@ -67,7 +67,7 @@ public class SupplierService : ISupplierService
         var supplier = await _db.Set<Supplier>().FirstOrDefaultAsync(s => s.Id == id);
 
         if (supplier is null)
-            return Error.NotFound("supplier_not_found", "Nie ma takiego dostawcy.");
+            return Error.NotFound("supplier_not_found", "Supplier not found.");
 
         supplier.Name = request.Name;
         supplier.ContactPerson = request.ContactPerson;
@@ -92,7 +92,7 @@ public class SupplierService : ISupplierService
         var supplier = await _db.Set<Supplier>().FirstOrDefaultAsync(s => s.Id == id);
 
         if (supplier is null)
-            return Error.NotFound("supplier_not_found", "Nie ma takiego dostawcy.");
+            return Error.NotFound("supplier_not_found", "Supplier not found.");
 
         supplier.IsActive = isActive;
 

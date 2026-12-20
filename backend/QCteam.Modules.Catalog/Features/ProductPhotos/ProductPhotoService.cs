@@ -21,7 +21,7 @@ public class ProductPhotoService : IProductPhotoService
     public async Task<Result<ProductPhotoResponse>> UploadAsync(Guid productId, ProductPhotoUpload upload)
     {
         if (!await _db.Set<Product>().AnyAsync(p => p.Id == productId))
-            return Error.NotFound("product_not_found", "Nie ma takiego produktu.");
+            return Error.NotFound("product_not_found", "Product not found.");
 
         // filtr w AppDbContext ukrywa usunięte zdjęcia, więc limit liczy tylko aktualne
         var sortOrders = await _db.Set<ProductPhoto>()
@@ -30,20 +30,20 @@ public class ProductPhotoService : IProductPhotoService
             .ToListAsync();
 
         if (sortOrders.Count >= MaxPhotosPerProduct)
-            return Error.Conflict("photo_limit_reached", $"Produkt może mieć maksymalnie {MaxPhotosPerProduct} zdjęć.");
+            return Error.Conflict("photo_limit_reached", $"A product can have at most {MaxPhotosPerProduct} photos.");
 
         // plik czytamy do pamięci (max 5 MB), żeby sprawdzić jego zawartość przed zapisem
         using var buffer = new MemoryStream();
         await upload.Content.CopyToAsync(buffer);
 
         if (buffer.Length > ImageFormat.MaxBytes)
-            return Error.Validation("file_too_large", "Zdjęcie może mieć maksymalnie 5 MB.");
+            return Error.Validation("file_too_large", "A photo can be at most 5 MB.");
 
         var header = buffer.GetBuffer().AsSpan(0, (int)Math.Min(buffer.Length, 16));
         var extension = ImageFormat.DetectExtension(header);
 
         if (extension is null)
-            return Error.Validation("file_not_image", "Plik nie jest zdjęciem JPEG, PNG ani WebP.");
+            return Error.Validation("file_not_image", "The file is not a JPEG, PNG or WebP photo.");
 
         // klucz budujemy sami (nie z nazwy pliku od klienta), więc nie da się podać ścieżki spoza magazynu
         var id = Guid.NewGuid();
@@ -80,7 +80,7 @@ public class ProductPhotoService : IProductPhotoService
     public async Task<Result<List<ProductPhotoResponse>>> ListAsync(Guid productId, CancellationToken ct)
     {
         if (!await _db.Set<Product>().AnyAsync(p => p.Id == productId, ct))
-            return Error.NotFound("product_not_found", "Nie ma takiego produktu.");
+            return Error.NotFound("product_not_found", "Product not found.");
 
         var photos = await _db.Set<ProductPhoto>()
             .AsNoTracking()
@@ -99,13 +99,13 @@ public class ProductPhotoService : IProductPhotoService
             .FirstOrDefaultAsync(p => p.Id == photoId && p.ProductId == productId, ct);
 
         if (photo is null)
-            return Error.NotFound("photo_not_found", "Nie ma takiego zdjęcia.");
+            return Error.NotFound("photo_not_found", "Photo not found.");
 
         var key = thumbnail ? photo.ThumbKey : photo.FileKey;
         var stream = await _storage.OpenReadAsync(key, ct);
 
         if (stream is null)
-            return Error.NotFound("photo_file_missing", "Rekord zdjęcia istnieje, ale pliku nie ma w magazynie.");
+            return Error.NotFound("photo_file_missing", "The photo record exists, but the file is missing from storage.");
 
         return new ProductPhotoFile(stream, ImageFormat.ContentTypeFor(key));
     }
@@ -116,7 +116,7 @@ public class ProductPhotoService : IProductPhotoService
             .FirstOrDefaultAsync(p => p.Id == photoId && p.ProductId == productId);
 
         if (photo is null)
-            return Error.NotFound("photo_not_found", "Nie ma takiego zdjęcia.");
+            return Error.NotFound("photo_not_found", "Photo not found.");
 
         // rekord usuwamy miękko (telefon dowie się o tym przy synchronizacji), a filtr go ukrywa;
         // sam plik, który zajmuje miejsce, usuwamy z magazynu od razu

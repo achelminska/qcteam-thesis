@@ -21,7 +21,7 @@ public class ResultTests
     public void Failure_HasError_IsFailure()
     {
         // Act: wywołuje to, co testuje 
-        var error = Error.NotFound("user_not_found", "Nie ma takiego użytkownika");
+        var error = Error.NotFound("user_not_found", "User not found");
         var result = Result.Failure(error);
 
         // Assert: sprawdza, czy wynik jest prawidłowy

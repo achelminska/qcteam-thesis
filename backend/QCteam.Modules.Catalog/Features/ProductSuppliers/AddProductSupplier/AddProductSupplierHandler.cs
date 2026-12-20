@@ -11,7 +11,7 @@ public class AddProductSupplierHandler
     public async Task<Result<ProductSupplierResponse>> HandleAsync(Guid productId, ProductSupplierRequest request)
     {
         if (request.SupplierId == Guid.Empty)
-            return Error.Validation("supplier_required", "Dostawca jest wymagany.");
+            return Error.Validation("supplier_required", "Supplier is required.");
 
         return await _service.AddAsync(productId, request);
     }

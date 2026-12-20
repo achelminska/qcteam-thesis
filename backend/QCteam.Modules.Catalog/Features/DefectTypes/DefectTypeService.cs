@@ -30,7 +30,7 @@ public class DefectTypeService : IDefectTypeService
         var defectType = await _db.Set<DefectType>().FirstOrDefaultAsync(d => d.Id == id, ct);
 
         if (defectType is null)
-            return Error.NotFound("defect_type_not_found", "Nie ma takiego rodzaju usterki.");
+            return Error.NotFound("defect_type_not_found", "Defect type not found.");
 
         return ToResponse(defectType);
     }
@@ -53,7 +53,7 @@ public class DefectTypeService : IDefectTypeService
         var defectType = await _db.Set<DefectType>().FirstOrDefaultAsync(d => d.Id == id);
 
         if (defectType is null)
-            return Error.NotFound("defect_type_not_found", "Nie ma takiego rodzaju usterki.");
+            return Error.NotFound("defect_type_not_found", "Defect type not found.");
 
         var error = await CheckReferencesAsync(request, defectType);
         if (error is not null)
@@ -71,11 +71,11 @@ public class DefectTypeService : IDefectTypeService
         var defectType = await _db.Set<DefectType>().FirstOrDefaultAsync(d => d.Id == id);
 
         if (defectType is null)
-            return Error.NotFound("defect_type_not_found", "Nie ma takiego rodzaju usterki.");
+            return Error.NotFound("defect_type_not_found", "Defect type not found.");
 
         // aktywna podkategoria usterki zostałaby bez aktywnego rodzica
         if (await _db.Set<DefectType>().AnyAsync(d => d.ParentId == id && d.IsActive))
-            return Error.Conflict("defect_type_has_children", "Nie można dezaktywować usterki, która ma aktywne podusterki.");
+            return Error.Conflict("defect_type_has_children", "Cannot deactivate a defect that has active sub-defects.");
 
         defectType.IsActive = false;
 
@@ -89,7 +89,7 @@ public class DefectTypeService : IDefectTypeService
         var defectType = await _db.Set<DefectType>().FirstOrDefaultAsync(d => d.Id == id);
 
         if (defectType is null)
-            return Error.NotFound("defect_type_not_found", "Nie ma takiego rodzaju usterki.");
+            return Error.NotFound("defect_type_not_found", "Defect type not found.");
 
         // usterka nie może być aktywna, gdy jej rodzic jest nieaktywny
         if (defectType.ParentId is not null)
@@ -98,7 +98,7 @@ public class DefectTypeService : IDefectTypeService
                 .AnyAsync(d => d.Id == defectType.ParentId && d.IsActive);
 
             if (!parentActive)
-                return Error.Conflict("parent_inactive", "Nie można aktywować usterki, której nadrzędna usterka jest nieaktywna.");
+                return Error.Conflict("parent_inactive", "Cannot activate a defect whose parent defect is inactive.");
         }
 
         defectType.IsActive = true;
@@ -115,21 +115,21 @@ public class DefectTypeService : IDefectTypeService
         if (request.ParentId is not null && request.ParentId != existing?.ParentId)
         {
             if (request.ParentId == existing?.Id)
-                return Error.Validation("defect_type_parent_self", "Usterka nie może być swoim własnym rodzicem.");
+                return Error.Validation("defect_type_parent_self", "A defect cannot be its own parent.");
 
             var parent = await _db.Set<DefectType>()
                 .AsNoTracking()
                 .FirstOrDefaultAsync(d => d.Id == request.ParentId);
 
             if (parent is null)
-                return Error.Validation("parent_not_found", "Wybrana nadrzędna usterka nie istnieje.");
+                return Error.Validation("parent_not_found", "The selected parent defect does not exist.");
 
             if (!parent.IsActive)
-                return Error.Validation("parent_inactive", "Wybrana nadrzędna usterka jest nieaktywna.");
+                return Error.Validation("parent_inactive", "The selected parent defect is inactive.");
 
             // drzewo nie może mieć pętli: nowy rodzic nie może być potomkiem edytowanej usterki
             if (existing is not null && await IsDescendantAsync(parent, existing.Id))
-                return Error.Validation("defect_type_cycle", "Rodzic nie może być potomkiem tej usterki.");
+                return Error.Validation("defect_type_cycle", "The parent cannot be a descendant of this defect.");
         }
 
         if (request.CategoryId is not null && request.CategoryId != existing?.CategoryId)
@@ -139,10 +139,10 @@ public class DefectTypeService : IDefectTypeService
                 .FirstOrDefaultAsync(c => c.Id == request.CategoryId);
 
             if (category is null)
-                return Error.Validation("category_not_found", "Wybrana kategoria nie istnieje.");
+                return Error.Validation("category_not_found", "The selected category does not exist.");
 
             if (!category.IsActive)
-                return Error.Validation("category_inactive", "Wybrana kategoria jest nieaktywna.");
+                return Error.Validation("category_inactive", "The selected category is inactive.");
         }
 
         if (request.ProductId is not null && request.ProductId != existing?.ProductId)
@@ -152,10 +152,10 @@ public class DefectTypeService : IDefectTypeService
                 .FirstOrDefaultAsync(p => p.Id == request.ProductId);
 
             if (product is null)
-                return Error.Validation("product_not_found", "Wybrany produkt nie istnieje.");
+                return Error.Validation("product_not_found", "The selected product does not exist.");
 
             if (!product.IsActive)
-                return Error.Validation("product_inactive", "Wybrany produkt jest nieaktywny.");
+                return Error.Validation("product_inactive", "The selected product is inactive.");
         }
 
         return null;

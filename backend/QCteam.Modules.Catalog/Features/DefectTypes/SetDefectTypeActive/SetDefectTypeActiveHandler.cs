@@ -11,7 +11,7 @@ public class SetDefectTypeActiveHandler
     public async Task<Result> HandleAsync(Guid id, SetActiveRequest request)
     {
         if (request.IsActive is null)
-            return Error.Validation("is_active_required", "Pole isActive jest wymagane (true albo false).");
+            return Error.Validation("is_active_required", "The isActive field is required (true or false).");
 
         return request.IsActive.Value
             ? await _service.ActivateAsync(id)

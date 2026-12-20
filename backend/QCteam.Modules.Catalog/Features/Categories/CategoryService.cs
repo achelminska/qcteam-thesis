@@ -34,7 +34,7 @@ public class CategoryService : ICategoryService
         var category = await _db.Set<Category>().FirstOrDefaultAsync(c => c.Id == id, ct);
 
         if (category is null)
-            return Error.NotFound("category_not_found", "Nie ma takiej kategorii.");
+            return Error.NotFound("category_not_found", "Category not found.");
 
         return ToResponse(category);
     }
@@ -60,15 +60,15 @@ public class CategoryService : ICategoryService
         var category = await _db.Set<Category>().FirstOrDefaultAsync(c => c.Id == id);
 
         if (category is null)
-            return Error.NotFound("category_not_found", "Nie ma takiej kategorii.");
+            return Error.NotFound("category_not_found", "Category not found.");
 
         // kategoria nie może być swoim własnym rodzicem
         if (request.ParentId == id)
-            return Error.Validation("category_parent_self", "Kategoria nie może być swoim własnym rodzicem.");
+            return Error.Validation("category_parent_self", "A category cannot be its own parent.");
 
         // kategoria, która ma już podkategorie, nie może sama dostać rodzica (wyszłyby trzy poziomy)
         if (request.ParentId is not null && await _db.Set<Category>().AnyAsync(c => c.ParentId == id))
-            return Error.Validation("category_depth_exceeded", "Kategoria z podkategoriami nie może zostać podkategorią.");
+            return Error.Validation("category_depth_exceeded", "A category with subcategories cannot become a subcategory.");
 
         var parentError = await CheckParentAsync(request.ParentId);
         if (parentError is not null)
@@ -88,15 +88,15 @@ public class CategoryService : ICategoryService
         var category = await _db.Set<Category>().FirstOrDefaultAsync(c => c.Id == id);
 
         if (category is null)
-            return Error.NotFound("category_not_found", "Nie ma takiej kategorii.");
+            return Error.NotFound("category_not_found", "Category not found.");
 
         // nieaktywne podkategorie nie blokują, ale aktywna podkategoria zostałaby bez aktywnego rodzica
         if (await _db.Set<Category>().AnyAsync(c => c.ParentId == id && c.IsActive))
-            return Error.Conflict("category_has_children", "Nie można dezaktywować kategorii, która ma aktywne podkategorie.");
+            return Error.Conflict("category_has_children", "Cannot deactivate a category that has active subcategories.");
 
         // produkt nie może zostać aktywny w nieaktywnej kategorii
         if (await _db.Set<Product>().AnyAsync(p => p.CategoryId == id && p.IsActive))
-            return Error.Conflict("category_has_products", "Nie można dezaktywować kategorii, która ma aktywne produkty.");
+            return Error.Conflict("category_has_products", "Cannot deactivate a category that has active products.");
 
         category.IsActive = false;
 
@@ -110,7 +110,7 @@ public class CategoryService : ICategoryService
         var category = await _db.Set<Category>().FirstOrDefaultAsync(c => c.Id == id);
 
         if (category is null)
-            return Error.NotFound("category_not_found", "Nie ma takiej kategorii.");
+            return Error.NotFound("category_not_found", "Category not found.");
 
         // podkategoria nie może być aktywna, gdy jej rodzic jest nieaktywny
         if (category.ParentId is not null)
@@ -119,7 +119,7 @@ public class CategoryService : ICategoryService
                 .AnyAsync(c => c.Id == category.ParentId && c.IsActive);
 
             if (!parentActive)
-                return Error.Conflict("parent_inactive", "Nie można aktywować podkategorii, której kategoria nadrzędna jest nieaktywna.");
+                return Error.Conflict("parent_inactive", "Cannot activate a subcategory whose parent category is inactive.");
         }
 
         category.IsActive = true;
@@ -141,13 +141,13 @@ public class CategoryService : ICategoryService
             .FirstOrDefaultAsync(c => c.Id == parentId.Value);
 
         if (parent is null)
-            return Error.Validation("parent_not_found", "Wybrana kategoria nadrzędna nie istnieje.");
+            return Error.Validation("parent_not_found", "The selected parent category does not exist.");
 
         if (!parent.IsActive)
-            return Error.Validation("parent_inactive", "Wybrana kategoria nadrzędna jest nieaktywna.");
+            return Error.Validation("parent_inactive", "The selected parent category is inactive.");
 
         if (parent.ParentId is not null)
-            return Error.Validation("category_depth_exceeded", "Kategorie mogą mieć maksymalnie dwa poziomy.");
+            return Error.Validation("category_depth_exceeded", "Categories can have at most two levels.");
 
         return null;
     }

@@ -18,7 +18,7 @@ public class TemporarySpecificationService : ITemporarySpecificationService
         var expiresAt = ToUtc(request.ExpiresAt);
 
         if (expiresAt <= now)
-            return Error.Validation("expires_in_past", "Termin wygaśnięcia musi być w przyszłości.");
+            return Error.Validation("expires_in_past", "The expiry date must be in the future.");
 
         var error = await CheckOwnerAsync(request)
                     ?? await CheckSpecificationAsync(request);
@@ -59,7 +59,7 @@ public class TemporarySpecificationService : ITemporarySpecificationService
         var temporary = await _db.Set<TemporarySpecification>().AsNoTracking().FirstOrDefaultAsync(t => t.Id == id, ct);
 
         if (temporary is null)
-            return Error.NotFound("temporary_specification_not_found", "Nie ma takiej tymczasowej normy.");
+            return Error.NotFound("temporary_specification_not_found", "Temporary specification not found.");
 
         return ToResponse(temporary);
     }
@@ -92,10 +92,10 @@ public class TemporarySpecificationService : ITemporarySpecificationService
         var temporary = await _db.Set<TemporarySpecification>().FirstOrDefaultAsync(t => t.Id == id);
 
         if (temporary is null)
-            return Error.NotFound("temporary_specification_not_found", "Nie ma takiej tymczasowej normy.");
+            return Error.NotFound("temporary_specification_not_found", "Temporary specification not found.");
 
         if (temporary.EndedAt is not null)
-            return Error.Conflict("temporary_specification_already_ended", "Ta tymczasowa norma jest już zakończona.");
+            return Error.Conflict("temporary_specification_already_ended", "This temporary specification has already ended.");
 
         temporary.EndedAt = DateTime.UtcNow;
         temporary.EndedHow = SpecificationEndedHow.Cleared;
@@ -134,10 +134,10 @@ public class TemporarySpecificationService : ITemporarySpecificationService
             var product = await _db.Set<Product>().AsNoTracking().FirstOrDefaultAsync(p => p.Id == request.ProductId);
 
             if (product is null)
-                return Error.Validation("product_not_found", "Wybrany produkt nie istnieje.");
+                return Error.Validation("product_not_found", "The selected product does not exist.");
 
             if (!product.IsActive)
-                return Error.Validation("product_inactive", "Wybrany produkt jest nieaktywny.");
+                return Error.Validation("product_inactive", "The selected product is inactive.");
         }
 
         if (request.CategoryId is not null)
@@ -145,10 +145,10 @@ public class TemporarySpecificationService : ITemporarySpecificationService
             var category = await _db.Set<Category>().AsNoTracking().FirstOrDefaultAsync(c => c.Id == request.CategoryId);
 
             if (category is null)
-                return Error.Validation("category_not_found", "Wybrana kategoria nie istnieje.");
+                return Error.Validation("category_not_found", "The selected category does not exist.");
 
             if (!category.IsActive)
-                return Error.Validation("category_inactive", "Wybrana kategoria jest nieaktywna.");
+                return Error.Validation("category_inactive", "The selected category is inactive.");
         }
 
         return null;
@@ -165,10 +165,10 @@ public class TemporarySpecificationService : ITemporarySpecificationService
             .FirstOrDefaultAsync(s => s.Id == request.SpecificationId);
 
         if (specification is null)
-            return Error.Validation("specification_not_found", "Wybrana norma nie istnieje.");
+            return Error.Validation("specification_not_found", "The selected specification does not exist.");
 
         if (!specification.IsActive)
-            return Error.Validation("specification_inactive", "Wybrana norma jest nieaktywna.");
+            return Error.Validation("specification_inactive", "The selected specification is inactive.");
 
         return null;
     }

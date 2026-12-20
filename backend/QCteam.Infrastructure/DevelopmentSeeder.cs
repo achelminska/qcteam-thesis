@@ -36,6 +36,6 @@ public static class DevelopmentSeeder
 
         if (!result.Succeeded)
             throw new InvalidOperationException(
-                $"Seed konta {email} nie powiódł się: {string.Join("; ", result.Errors.Select(e => e.Description))}");
+                $"Seeding account {email} failed: {string.Join("; ", result.Errors.Select(e => e.Description))}");
     }
 }

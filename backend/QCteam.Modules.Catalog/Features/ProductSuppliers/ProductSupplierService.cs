@@ -13,21 +13,21 @@ public class ProductSupplierService : IProductSupplierService
     public async Task<Result<ProductSupplierResponse>> AddAsync(Guid productId, ProductSupplierRequest request)
     {
         if (!await _db.Set<Product>().AnyAsync(p => p.Id == productId))
-            return Error.NotFound("product_not_found", "Nie ma takiego produktu.");
+            return Error.NotFound("product_not_found", "Product not found.");
 
         var supplier = await _db.Set<Supplier>()
             .AsNoTracking()
             .FirstOrDefaultAsync(s => s.Id == request.SupplierId);
 
         if (supplier is null)
-            return Error.Validation("supplier_not_found", "Wybrany dostawca nie istnieje.");
+            return Error.Validation("supplier_not_found", "The selected supplier does not exist.");
 
         if (!supplier.IsActive)
-            return Error.Validation("supplier_inactive", "Wybrany dostawca jest nieaktywny.");
+            return Error.Validation("supplier_inactive", "The selected supplier is inactive.");
 
         // filtr w AppDbContext ukrywa usunięte powiązania, więc ponowne dodanie po usunięciu jest dozwolone
         if (await _db.Set<ProductSupplier>().AnyAsync(ps => ps.ProductId == productId && ps.SupplierId == request.SupplierId))
-            return Error.Conflict("supplier_already_linked", "Ten dostawca jest już przypisany do produktu.");
+            return Error.Conflict("supplier_already_linked", "This supplier is already assigned to the product.");
 
         var link = new ProductSupplier
         {
@@ -45,7 +45,7 @@ public class ProductSupplierService : IProductSupplierService
     public async Task<Result<List<ProductSupplierResponse>>> ListAsync(Guid productId, CancellationToken ct)
     {
         if (!await _db.Set<Product>().AnyAsync(p => p.Id == productId, ct))
-            return Error.NotFound("product_not_found", "Nie ma takiego produktu.");
+            return Error.NotFound("product_not_found", "Product not found.");
 
         // nieaktywni dostawcy zostają na liście (historia), z flagą SupplierIsActive
         var links = await (
@@ -65,7 +65,7 @@ public class ProductSupplierService : IProductSupplierService
             .FirstOrDefaultAsync(ps => ps.ProductId == productId && ps.SupplierId == supplierId);
 
         if (link is null)
-            return Error.NotFound("product_supplier_not_found", "Ten dostawca nie jest przypisany do produktu.");
+            return Error.NotFound("product_supplier_not_found", "This supplier is not assigned to the product.");
 
         // miękkie usunięcie: rekord zostaje w bazie, filtr go ukrywa
         link.SoftDelete(DateTime.UtcNow);

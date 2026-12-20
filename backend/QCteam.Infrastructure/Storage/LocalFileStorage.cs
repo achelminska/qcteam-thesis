@@ -45,7 +45,7 @@ public class LocalFileStorage : IFileStorage
         var path = Path.GetFullPath(Path.Combine(_root, key));
 
         if (!path.StartsWith(_root + Path.DirectorySeparatorChar, StringComparison.Ordinal))
-            throw new InvalidOperationException("Klucz pliku wskazuje poza magazyn.");
+            throw new InvalidOperationException("The file key points outside the storage.");
 
         return path;
     }

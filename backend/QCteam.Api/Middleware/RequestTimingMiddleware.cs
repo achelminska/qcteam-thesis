@@ -23,7 +23,7 @@ public class RequestTimingMiddleware
         finally
         {
             stopwatch.Stop();
-            _logger.LogInformation("{Method} {Path} -> {Status} w {Ms} ms",
+            _logger.LogInformation("{Method} {Path} -> {Status} in {Ms} ms",
                 context.Request.Method, context.Request.Path,
                 context.Response.StatusCode, stopwatch.ElapsedMilliseconds);
         }

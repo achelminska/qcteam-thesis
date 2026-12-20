@@ -21,7 +21,7 @@ public class ExceptionHandlingMiddleware
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Nieobsłużony wyjątek: {Method} {Path}",
+            _logger.LogError(ex, "Unhandled exception: {Method} {Path}",
                 context.Request.Method, context.Request.Path);
 
             if (context.Response.HasStarted) throw;
@@ -31,7 +31,7 @@ public class ExceptionHandlingMiddleware
             await context.Response.WriteAsJsonAsync(new ProblemDetails
             {
                 Status = 500,
-                Title = "Wystąpił nieoczekiwany błąd.",
+                Title = "An unexpected error occurred.",
                 Extensions = { ["code"] = "unexpected_error" }
             });
         }
