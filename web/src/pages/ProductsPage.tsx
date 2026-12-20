@@ -1,14 +1,33 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { api } from '../api'
-import type { Product } from '../types'
+import { categoryLabel } from '../categories'
+import type { Category, Product } from '../types'
 
 export default function ProductsPage() {
   const [search, setSearch] = useState('')
   const [includeInactive, setIncludeInactive] = useState(false)
   const [products, setProducts] = useState<Product[]>([])
+  const [categories, setCategories] = useState<Category[]>([])
+  const navigate = useNavigate()
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
+
+  // Kategorie pobieramy raz, żeby w tabeli pokazać nazwy zamiast identyfikatorów.
+  useEffect(() => {
+    const controller = new AbortController()
+    api<Category[]>('/categories?includeInactive=true', { signal: controller.signal })
+      .then(setCategories)
+      .catch(() => {
+        // Bez kategorii lista nadal działa, tylko kolumna Category jest pusta.
+      })
+    return () => controller.abort()
+  }, [])
+
+  const categoryName = (id: string) => {
+    const category = categories.find((c) => c.id === id)
+    return category ? categoryLabel(categories, category) : ''
+  }
 
   // Zapytanie leci po 300 ms przerwy w pisaniu, żeby nie wołać API przy każdej literze.
   useEffect(() => {
@@ -46,7 +65,7 @@ export default function ProductsPage() {
       <div className="flex flex-wrap items-center gap-4">
         <input
           type="search"
-          placeholder="Search by name or article ID"
+          placeholder="Search by name, article ID or barcode"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           className="w-80 max-w-full"
@@ -69,19 +88,25 @@ export default function ProductsPage() {
             <tr>
               <th className="px-4 py-3">Article ID</th>
               <th className="px-4 py-3">Name</th>
+              <th className="px-4 py-3">Category</th>
               <th className="px-4 py-3">Bio</th>
               <th className="px-4 py-3">Status</th>
             </tr>
           </thead>
           <tbody>
             {products.map((p) => (
-              <tr key={p.id} className="border-b border-line last:border-0">
+              <tr
+                key={p.id}
+                onClick={() => navigate(`/products/${p.id}`)}
+                className="cursor-pointer border-b border-line last:border-0 hover:bg-bg"
+              >
                 <td className="px-4 py-3 font-mono">{p.articleId}</td>
                 <td className="px-4 py-3">
                   <Link to={`/products/${p.id}`} className="font-medium text-accent">
                     {p.name}
                   </Link>
                 </td>
+                <td className="px-4 py-3 text-muted">{categoryName(p.categoryId)}</td>
                 <td className="px-4 py-3">{p.isBio ? 'Yes' : 'No'}</td>
                 <td className="px-4 py-3">
                   <span
@@ -94,7 +119,7 @@ export default function ProductsPage() {
             ))}
             {!loading && products.length === 0 && !error && (
               <tr>
-                <td colSpan={4} className="px-4 py-6 text-center text-muted">
+                <td colSpan={5} className="px-4 py-6 text-center text-muted">
                   No products.
                 </td>
               </tr>

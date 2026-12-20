@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../api'
 import ProductPhotos from '../components/ProductPhotos'
 import SelectInput from '../components/SelectInput'
+import { categoryLabel } from '../categories'
 import type { Category, Product, ProductRequest } from '../types'
 
 // Pola formularza trzymamy jako tekst, bo tak działają inputy. Na liczby zamieniamy dopiero przy wysyłce.
@@ -106,10 +107,7 @@ export default function ProductPage() {
   // "Parent › Child" dla podkategorii. Wybrac mozna tylko aktywna kategorie (albo ta, ktora produkt juz ma).
   const categoryOptions = categories
     .filter((c) => c.isActive || c.id === form.categoryId)
-    .map((c) => {
-      const parent = categories.find((p) => p.id === c.parentId)
-      return { id: c.id, label: parent ? `${parent.name} › ${c.name}` : c.name }
-    })
+    .map((c) => ({ id: c.id, label: categoryLabel(categories, c) }))
     .sort((a, b) => a.label.localeCompare(b.label))
 
   const save = async (event: FormEvent) => {
