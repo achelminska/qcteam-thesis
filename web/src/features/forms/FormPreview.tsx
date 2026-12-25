@@ -202,12 +202,6 @@ function ModulePreview({ module }: { module: FormModule }) {
 
 // Krok podsumowania nie jest polem formularza: aplikacja dokłada go na końcu, jeśli typ inspekcji ma HasSummaryStep.
 function SummaryPreview() {
-  const row = (label: string) => (
-    <div key={label} className="flex items-center justify-between gap-3 px-5 py-3 text-sm">
-      <span className="text-muted">{label}</span>
-      <span>from the answers</span>
-    </div>
-  )
   return (
     <section className="overflow-hidden rounded-2xl border border-line bg-surface shadow-lift">
       <header className="border-b border-line bg-accent-soft px-5 py-3">
@@ -222,13 +216,9 @@ function SummaryPreview() {
           <p className="font-medium">Problems overview</p>
           <p className="text-sm text-muted">Defects noted during the inspection, against their tolerances.</p>
         </div>
-        {['Supplier', 'Variety', 'Pallets', 'Date code'].map(row)}
         <div className="space-y-2 px-5 py-4">
           <p className="font-medium">Comment</p>
           <Control className="min-h-20 items-start">optional</Control>
-        </div>
-        <div className="px-5 py-4">
-          <div className="rounded-xl bg-ink py-2.5 text-center text-sm font-medium text-white">Finish inspection</div>
         </div>
       </div>
     </section>
