@@ -40,17 +40,35 @@ public static class EffectiveFormBuilder
                 tolerances[tolerance.DefectTypeId] = tolerance.Tolerance;
         }
 
-        var modules = layers
+        var visible = layers
             .SelectMany(l => l.Modules.Select(m => (Module: m, Layer: l)))
             .Where(x => x.Module.IsActive && !hidden.Contains(x.Module.Id))
-            .Select(x => ToModule(x.Module, x.Layer, hidden, changes))
-            .OrderBy(m => m.SortOrder).ThenBy(m => m.Name)
             .ToList();
+
+        var modules = visible
+            .Where(x => x.Module.ExtendsModuleId is null)
+            .Select(x => ToModule(x.Module, x.Layer, hidden, changes))
+            .ToDictionary(m => m.Id);
+
+        // moduł rozszerzający dokłada swoje pola i grupy usterek do modułu z warstwy wyżej; gdy tamten jest ukryty, znika
+        foreach (var (extension, layer) in visible.Where(x => x.Module.ExtendsModuleId is not null))
+        {
+            if (!modules.TryGetValue(extension.ExtendsModuleId!.Value, out var target))
+                continue;
+
+            var added = ToModule(extension, layer, hidden, changes);
+
+            modules[target.Id] = target with
+            {
+                Fields = target.Fields.Concat(added.Fields).OrderBy(f => f.SortOrder).ThenBy(f => f.Label).ToList(),
+                Defects = target.Defects.Concat(added.Defects).OrderBy(g => g.SortOrder).ToList()
+            };
+        }
 
         return new EffectiveFormResponse(
             inspectionTypeId,
             layers.Select(l => l.Template.Id).ToList(),
-            modules,
+            modules.Values.OrderBy(m => m.SortOrder).ThenBy(m => m.Name).ToList(),
             tolerances.Select(t => new ToleranceOverride { DefectTypeId = t.Key, Tolerance = t.Value }).ToList());
     }
 

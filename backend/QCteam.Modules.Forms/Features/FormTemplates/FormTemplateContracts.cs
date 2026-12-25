@@ -29,7 +29,8 @@ public record FormTemplateModuleResponse(
     string Name,
     int SortOrder,
     List<FormFieldResponse> Fields,
-    List<FormModuleDefectResponse> Defects);
+    List<FormModuleDefectResponse> Defects,
+    Guid? ExtendsModuleId = null);
 
 public record FormTemplateResponse(
     Guid Id,

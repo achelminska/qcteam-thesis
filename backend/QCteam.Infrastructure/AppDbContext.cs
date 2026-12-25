@@ -259,6 +259,12 @@ public class AppDbContext : IdentityUserContext<User, Guid>, IAppDbContext
             entity.ToTable("form_modules", "forms");
             entity.Property(m => m.Name).IsRequired().HasMaxLength(200);
             entity.HasOne<FormTemplate>().WithMany().HasForeignKey(m => m.TemplateId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<FormModule>().WithMany().HasForeignKey(m => m.ExtendsModuleId).OnDelete(DeleteBehavior.Restrict);
+            // jeden szablon rozszerza dany moduł najwyżej jednym własnym modułem
+            entity.HasIndex(m => new { m.TemplateId, m.ExtendsModuleId })
+                .IsUnique()
+                .HasDatabaseName("IX_form_modules_extends")
+                .HasFilter("\"ExtendsModuleId\" IS NOT NULL AND \"DeletedAt\" IS NULL");
             entity.HasQueryFilter(m => m.DeletedAt == null);
         });
 

@@ -7,6 +7,10 @@ internal static class FormModuleRequestValidation
 {
     public static Error? Check(FormModuleRequest request)
     {
+        // moduł rozszerzający bierze nazwę i kolejność z rozszerzanego, więc nie ma czego sprawdzać
+        if (request.ExtendsModuleId is not null)
+            return null;
+
         if (string.IsNullOrWhiteSpace(request.Name))
             return Error.Validation("name_required", "Module name is required.");
 

@@ -703,6 +703,9 @@ namespace QCteam.Infrastructure.Migrations
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("ExtendsModuleId")
+                        .HasColumnType("uuid");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
@@ -722,7 +725,12 @@ namespace QCteam.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("TemplateId");
+                    b.HasIndex("ExtendsModuleId");
+
+                    b.HasIndex("TemplateId", "ExtendsModuleId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_form_modules_extends")
+                        .HasFilter("\"ExtendsModuleId\" IS NOT NULL AND \"DeletedAt\" IS NULL");
 
                     b.ToTable("form_modules", "forms");
                 });
@@ -1169,6 +1177,11 @@ namespace QCteam.Infrastructure.Migrations
 
             modelBuilder.Entity("QCteam.Modules.Forms.Domain.FormModule", b =>
                 {
+                    b.HasOne("QCteam.Modules.Forms.Domain.FormModule", null)
+                        .WithMany()
+                        .HasForeignKey("ExtendsModuleId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("QCteam.Modules.Forms.Domain.FormTemplate", null)
                         .WithMany()
                         .HasForeignKey("TemplateId")

@@ -211,4 +211,39 @@ public class EffectiveFormBuilderTests
         var tolerance = Assert.Single(form.Tolerances);
         Assert.Equal(3, tolerance.Tolerance);
     }
+
+    [Fact]
+    public void Build_ExtendingModule_AddsFieldsToTheModuleAbove()
+    {
+        var global = Template(FormTemplateScope.Global);
+        var category = Template(FormTemplateScope.Category);
+        var module = Module(global, "Quality");
+        var extension = Module(category, "Quality");
+        extension.ExtendsModuleId = module.Id;
+        var own = Field(module, "Colour", 0);
+        var added = Field(extension, "Ripeness", 1);
+
+        var form = EffectiveFormBuilder.Build(Guid.NewGuid(),
+            [Layer(global, [module], [own]), Layer(category, [extension], [added])]);
+
+        var merged = Assert.Single(form.Modules);
+        Assert.Equal(new[] { "Colour", "Ripeness" }, merged.Fields.Select(f => f.Label));
+    }
+
+    [Fact]
+    public void Build_ExtendingHiddenModule_AddsNothing()
+    {
+        var global = Template(FormTemplateScope.Global);
+        var category = Template(FormTemplateScope.Category);
+        var module = Module(global, "Quality");
+        var extension = Module(category, "Quality");
+        extension.ExtendsModuleId = module.Id;
+        var added = Field(extension, "Ripeness");
+        var product = Template(FormTemplateScope.Product, new FormTemplateOverrides { Hidden = { module.Id } });
+
+        var form = EffectiveFormBuilder.Build(Guid.NewGuid(),
+            [Layer(global, [module]), Layer(category, [extension], [added]), Layer(product, [])]);
+
+        Assert.Empty(form.Modules);
+    }
 }

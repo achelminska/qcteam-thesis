@@ -113,7 +113,8 @@ public class FormTemplateService : IFormTemplateService
             .Select(m => new FormTemplateModuleResponse(
                 m.Id, m.Name, m.SortOrder,
                 fields.Where(f => f.ModuleId == m.Id).Select(FormFieldService.ToResponse).ToList(),
-                defects.Where(g => g.ModuleId == m.Id).Select(FormModuleDefectService.ToResponse).ToList()))
+                defects.Where(g => g.ModuleId == m.Id).Select(FormModuleDefectService.ToResponse).ToList(),
+                m.ExtendsModuleId))
             .ToList();
 
         return new FormTemplateResponse(
