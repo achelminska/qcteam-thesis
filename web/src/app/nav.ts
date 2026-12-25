@@ -1,6 +1,7 @@
 import {
   BarChart3,
   Bell,
+  ClipboardCheck,
   ClipboardList,
   Clock,
   FolderTree,
@@ -40,6 +41,7 @@ const head: NavGroup[] = [
       { label: 'Problem types', icon: ListTree, to: '/defect-types' },
       { label: 'Products', icon: Package, to: '/products' },
       { label: 'Temporary specs', icon: Clock, to: '/temporary-specs' },
+      { label: 'Inspection types', icon: ClipboardCheck, to: '/inspection-types' },
       { label: 'Forms', icon: LayoutTemplate },
     ],
   },
