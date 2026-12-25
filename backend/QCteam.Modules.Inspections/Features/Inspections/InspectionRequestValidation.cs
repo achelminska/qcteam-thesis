@@ -1,3 +1,4 @@
+using QCteam.Modules.Inspections.Features.Pallets;
 using QCteam.SharedKernel;
 
 namespace QCteam.Modules.Inspections.Features.Inspections;
@@ -52,7 +53,7 @@ internal static class InspectionRequestValidation
                 return Error.Validation("remark_value_invalid", "Remark value cannot be negative.");
         }
 
-        return null;
+        return PalletNumbers.Check(request.Pallets);
     }
 
     public static Error? Check(CompleteInspectionRequest request)

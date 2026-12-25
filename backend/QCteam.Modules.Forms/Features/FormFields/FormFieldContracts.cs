@@ -43,4 +43,6 @@ public record FormFieldResponse(
     string? Key,
     bool IsActive,
     DateTime CreatedAt,
-    DateTime UpdatedAt);
+    DateTime UpdatedAt,
+    // Jednostka normy; wypełniana tylko w formularzu złożonym dla produktu, razem z Min i Max z normy
+    string? SpecUnit = null);

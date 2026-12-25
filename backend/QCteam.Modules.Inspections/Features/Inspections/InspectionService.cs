@@ -2,7 +2,10 @@ using Microsoft.EntityFrameworkCore;
 using QCteam.Modules.Catalog.Domain;
 using QCteam.Modules.Forms.Domain;
 using QCteam.Modules.Forms.Features.EffectiveForms;
+using QCteam.Modules.Identity.Domain;
 using QCteam.Modules.Inspections.Domain;
+using QCteam.Modules.Inspections.Features.Pallets;
+using QCteam.Modules.Inspections.Features.Photos;
 using QCteam.SharedKernel;
 
 namespace QCteam.Modules.Inspections.Features.Inspections;
@@ -11,11 +14,13 @@ public class InspectionService : IInspectionService
 {
     private readonly IAppDbContext _db;
     private readonly IEffectiveFormService _forms;
+    private readonly IPalletService _pallets;
 
-    public InspectionService(IAppDbContext db, IEffectiveFormService forms)
+    public InspectionService(IAppDbContext db, IEffectiveFormService forms, IPalletService pallets)
     {
         _db = db;
         _forms = forms;
+        _pallets = pallets;
     }
 
     public async Task<Result<InspectionResponse>> CreateAsync(Guid userId, CreateInspectionRequest request)
@@ -94,9 +99,10 @@ public class InspectionService : IInspectionService
             from i in query
             join t in _db.Set<InspectionType>() on i.InspectionTypeId equals t.Id
             join p in _db.Set<Product>() on i.ProductId equals p.Id
+            join u in _db.Set<User>() on i.ControllerId equals u.Id
             orderby i.StartedAt descending
             select new InspectionSummary(
-                i.Id, i.InspectionTypeId, t.Name, i.ProductId, p.Name, i.ControllerId,
+                i.Id, i.InspectionTypeId, t.Name, i.ProductId, p.Name, i.ControllerId, u.FirstName + " " + u.LastName,
                 i.Status, i.Result, i.StartedAt, i.CompletedAt, i.PurchaseOrder))
             .Take(200)
             .ToListAsync(ct);
@@ -106,7 +112,7 @@ public class InspectionService : IInspectionService
     {
         var inspection = await _db.Set<Inspection>().FirstOrDefaultAsync(i => i.Id == id);
 
-        var error = CheckEditable(inspection, userId, isHead);
+        var error = InspectionAccess.CheckEditable(inspection, userId, isHead);
         if (error is not null)
             return error;
 
@@ -173,6 +179,29 @@ public class InspectionService : IInspectionService
             });
         }
 
+        // usterki z przekroczonych norm pomiarów; ręcznie dodana ta sama usterka ma pierwszeństwo
+        var manualDefectIds = remarks.Select(r => r.DefectTypeId).ToHashSet();
+        var measurementsByField = answers.ToDictionary(
+            a => a.FieldId,
+            a => (a.Measurements ?? []).Select(m => m.Value).ToList());
+
+        foreach (var auto in AutoRemarks.Find(form, measurementsByField).Where(a => !manualDefectIds.Contains(a.DefectTypeId)))
+        {
+            _db.Set<InspectionRemark>().Add(new InspectionRemark
+            {
+                InspectionId = id,
+                DefectTypeId = auto.DefectTypeId,
+                FieldId = auto.FieldId,
+                // brak wielkości usterki: sama obecność (przy tolerancji 0 oznacza to odrzucenie)
+                Mode = RemarkMode.Presence,
+                RawValue = 0,
+                IsAuto = true
+            });
+        }
+
+        foreach (var number in PalletNumbers.Normalize(request.Pallets))
+            _db.Set<InspectionPallet>().Add(new InspectionPallet { Id = Guid.CreateVersion7(), InspectionId = id, PalletNumber = number });
+
         await _db.SaveChangesAsync();
 
         return await BuildResponseAsync(inspection, CancellationToken.None);
@@ -182,7 +211,7 @@ public class InspectionService : IInspectionService
     {
         var inspection = await _db.Set<Inspection>().FirstOrDefaultAsync(i => i.Id == id);
 
-        var error = CheckEditable(inspection, userId, isHead);
+        var error = InspectionAccess.CheckEditable(inspection, userId, isHead);
         if (error is not null)
             return error;
 
@@ -233,7 +262,7 @@ public class InspectionService : IInspectionService
     {
         var inspection = await _db.Set<Inspection>().FirstOrDefaultAsync(i => i.Id == id);
 
-        var error = CheckEditable(inspection, userId, isHead);
+        var error = InspectionAccess.CheckEditable(inspection, userId, isHead);
         if (error is not null)
             return error;
 
@@ -253,7 +282,7 @@ public class InspectionService : IInspectionService
         if (inspection is null)
             return Error.NotFound("inspection_not_found", "Inspection not found.");
 
-        if (!CanManage(inspection, userId, isHead))
+        if (!InspectionAccess.CanManage(inspection, userId, isHead))
             return Error.Forbidden("inspection_forbidden", "Only the controller who made the inspection or a Head can do that.");
 
         inspection.SoftDelete(DateTime.UtcNow);
@@ -270,7 +299,7 @@ public class InspectionService : IInspectionService
         if (inspection is null)
             return Error.NotFound("inspection_not_found", "Deleted inspection not found.");
 
-        if (!CanManage(inspection, userId, isHead))
+        if (!InspectionAccess.CanManage(inspection, userId, isHead))
             return Error.Forbidden("inspection_forbidden", "Only the controller who made the inspection or a Head can do that.");
 
         inspection.Restore();
@@ -278,24 +307,6 @@ public class InspectionService : IInspectionService
         await _db.SaveChangesAsync();
 
         return Result.Success();
-    }
-
-    private static bool CanManage(Inspection inspection, Guid userId, bool isHead) =>
-        isHead || inspection.ControllerId == userId;
-
-    // Edytować, kończyć i anulować można tylko własny szkic (Head każdy).
-    private static Error? CheckEditable(Inspection? inspection, Guid userId, bool isHead)
-    {
-        if (inspection is null)
-            return Error.NotFound("inspection_not_found", "Inspection not found.");
-
-        if (!CanManage(inspection, userId, isHead))
-            return Error.Forbidden("inspection_forbidden", "Only the controller who made the inspection or a Head can do that.");
-
-        if (inspection.Status != InspectionStatus.Draft)
-            return Error.Conflict("inspection_not_draft", "Only a draft inspection can be changed.");
-
-        return null;
     }
 
     // Powód zakończenia: wymagany, opcjonalny albo niedozwolony, zależnie od typu; zawsze z listy typu.
@@ -316,7 +327,7 @@ public class InspectionService : IInspectionService
             : Error.Validation("finish_reason_invalid", "The finish reason is not on this inspection type's list.");
     }
 
-    // Szkic przed zapisem: usuwa poprzednie odpowiedzi, pomiary i uwagi (to stan roboczy, nie historia).
+    // Szkic przed zapisem: usuwa poprzednie odpowiedzi, pomiary, uwagi i palety (to stan roboczy, nie historia).
     private async Task RemoveContentAsync(Guid inspectionId)
     {
         var oldAnswers = await _db.Set<InspectionAnswer>().Where(a => a.InspectionId == inspectionId).ToListAsync();
@@ -327,12 +338,19 @@ public class InspectionService : IInspectionService
         _db.Set<InspectionAnswer>().RemoveRange(oldAnswers);
         _db.Set<InspectionRemark>().RemoveRange(
             await _db.Set<InspectionRemark>().Where(r => r.InspectionId == inspectionId).ToListAsync());
+        _db.Set<InspectionPallet>().RemoveRange(
+            await _db.Set<InspectionPallet>().Where(p => p.InspectionId == inspectionId).ToListAsync());
     }
 
     private async Task<InspectionResponse> BuildResponseAsync(Inspection i, CancellationToken ct)
     {
         var typeName = await _db.Set<InspectionType>().AsNoTracking().Where(t => t.Id == i.InspectionTypeId).Select(t => t.Name).FirstOrDefaultAsync(ct);
         var productName = await _db.Set<Product>().AsNoTracking().Where(p => p.Id == i.ProductId).Select(p => p.Name).FirstOrDefaultAsync(ct);
+
+        var controllerName = await _db.Set<User>().AsNoTracking()
+            .Where(u => u.Id == i.ControllerId)
+            .Select(u => u.FirstName + " " + u.LastName)
+            .FirstOrDefaultAsync(ct);
 
         var answers = await _db.Set<InspectionAnswer>().AsNoTracking()
             .Where(a => a.InspectionId == i.Id)
@@ -350,8 +368,21 @@ public class InspectionService : IInspectionService
             .OrderBy(r => r.CreatedAt)
             .ToListAsync(ct);
 
+        var pallets = await _db.Set<InspectionPallet>().AsNoTracking()
+            .Where(p => p.InspectionId == i.Id)
+            .OrderBy(p => p.CreatedAt)
+            .Select(p => p.PalletNumber)
+            .ToListAsync(ct);
+
+        var duplicates = await _pallets.FindDuplicatesAsync(pallets, i.Id, ct);
+
+        var photos = await _db.Set<InspectionPhoto>().AsNoTracking()
+            .Where(p => p.InspectionId == i.Id)
+            .OrderBy(p => p.TakenAt)
+            .ToListAsync(ct);
+
         return new InspectionResponse(
-            i.Id, i.InspectionTypeId, typeName ?? "", i.ProductId, productName ?? "", i.ControllerId,
+            i.Id, i.InspectionTypeId, typeName ?? "", i.ProductId, productName ?? "", i.ControllerId, controllerName ?? "",
             i.Status, i.Result, i.StartedAt, i.CompletedAt, i.PurchaseOrder, i.Comment, i.IsReference,
             i.SampleTu, i.SampleCusPerTu, i.SamplePiecesPerCu, i.SampleWeightPerCu, i.FinishReason, i.MissingRequired,
             InspectionSnapshot.Deserialize(i.TemplateSnapshot),
@@ -360,6 +391,9 @@ public class InspectionService : IInspectionService
                 measurements.Where(m => m.AnswerId == a.Id).Select(m => new MeasurementResponse(m.SeriesIndex, m.Value)).ToList())).ToList(),
             remarks.Select(r => new RemarkResponse(
                 r.Id, r.DefectTypeId, r.FieldId, r.Mode, r.RawValue, r.IsAuto,
-                RemarkPercent.Calculate(r.Mode, r.RawValue, i.SampleTu, i.SampleCusPerTu, i.SamplePiecesPerCu, i.SampleWeightPerCu))).ToList());
+                RemarkPercent.Calculate(r.Mode, r.RawValue, i.SampleTu, i.SampleCusPerTu, i.SamplePiecesPerCu, i.SampleWeightPerCu))).ToList(),
+            pallets,
+            duplicates.Value!,
+            photos.Select(InspectionPhotoService.ToResponse).ToList());
     }
 }

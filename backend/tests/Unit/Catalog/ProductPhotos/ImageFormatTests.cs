@@ -1,4 +1,4 @@
-using QCteam.Modules.Catalog.Features.ProductPhotos;
+using QCteam.SharedKernel;
 
 namespace Tests.Unit;
 

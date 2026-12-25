@@ -1,5 +1,6 @@
 using QCteam.Modules.Catalog.Features.ProductPhotos;
 using QCteam.Modules.Catalog.Features.ProductPhotos.UploadProductPhoto;
+using QCteam.SharedKernel;
 
 namespace Tests.Unit;
 

@@ -8,6 +8,12 @@ using QCteam.Modules.Inspections.Features.Inspections.GetInspection;
 using QCteam.Modules.Inspections.Features.Inspections.ListInspections;
 using QCteam.Modules.Inspections.Features.Inspections.RestoreInspection;
 using QCteam.Modules.Inspections.Features.Inspections.SaveInspection;
+using QCteam.Modules.Inspections.Features.Pallets;
+using QCteam.Modules.Inspections.Features.Pallets.FindPalletDuplicates;
+using QCteam.Modules.Inspections.Features.Photos;
+using QCteam.Modules.Inspections.Features.Photos.DeleteInspectionPhoto;
+using QCteam.Modules.Inspections.Features.Photos.DownloadInspectionPhoto;
+using QCteam.Modules.Inspections.Features.Photos.UploadInspectionPhoto;
 
 namespace QCteam.Modules.Inspections;
 
@@ -25,6 +31,14 @@ public static class InspectionsModule
         services.AddScoped<CancelInspectionHandler>();
         services.AddScoped<DeleteInspectionHandler>();
         services.AddScoped<RestoreInspectionHandler>();
+
+        services.AddScoped<IPalletService, PalletService>();
+        services.AddScoped<FindPalletDuplicatesHandler>();
+
+        services.AddScoped<IInspectionPhotoService, InspectionPhotoService>();
+        services.AddScoped<UploadInspectionPhotoHandler>();
+        services.AddScoped<DownloadInspectionPhotoHandler>();
+        services.AddScoped<DeleteInspectionPhotoHandler>();
 
         return services;
     }

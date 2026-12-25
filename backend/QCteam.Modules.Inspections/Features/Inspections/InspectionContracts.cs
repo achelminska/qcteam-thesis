@@ -1,5 +1,7 @@
 using QCteam.Modules.Forms.Features.EffectiveForms;
 using QCteam.Modules.Inspections.Domain;
+using QCteam.Modules.Inspections.Features.Pallets;
+using QCteam.Modules.Inspections.Features.Photos;
 
 namespace QCteam.Modules.Inspections.Features.Inspections;
 
@@ -22,7 +24,9 @@ public record SaveInspectionRequest(
     int? SamplePiecesPerCu,
     decimal? SampleWeightPerCu,
     List<AnswerRequest>? Answers = null,
-    List<RemarkRequest>? Remarks = null);
+    List<RemarkRequest>? Remarks = null,
+    // numery palet (zastępują poprzednie); wielkość liter i spacje porządkuje PalletNumbers.Normalize
+    List<string>? Pallets = null);
 
 // Zakończenie szkicu. Result jest wymagany, chyba że typ inspekcji przyjmuje automatycznie.
 public record CompleteInspectionRequest(InspectionResult? Result, string? FinishReason);
@@ -36,6 +40,7 @@ public record InspectionSummary(
     Guid ProductId,
     string ProductName,
     Guid ControllerId,
+    string ControllerName,
     InspectionStatus Status,
     InspectionResult? Result,
     DateTime StartedAt,
@@ -56,6 +61,7 @@ public record InspectionResponse(
     Guid ProductId,
     string ProductName,
     Guid ControllerId,
+    string ControllerName,
     InspectionStatus Status,
     InspectionResult? Result,
     DateTime StartedAt,
@@ -71,4 +77,8 @@ public record InspectionResponse(
     List<Guid> MissingRequired,
     EffectiveFormResponse Form,
     List<AnswerResponse> Answers,
-    List<RemarkResponse> Remarks);
+    List<RemarkResponse> Remarks,
+    List<string> Pallets,
+    // palety, które były już w innych inspekcjach (ostrzeżenie, nie blokuje zapisu ani zakończenia)
+    List<PalletDuplicate> PalletDuplicates,
+    List<InspectionPhotoResponse> Photos);

@@ -53,6 +53,10 @@ public class AppDbContext : IdentityUserContext<User, Guid>, IAppDbContext
 
     public DbSet<InspectionRemark> InspectionRemarks => Set<InspectionRemark>();
 
+    public DbSet<InspectionPallet> InspectionPallets => Set<InspectionPallet>();
+
+    public DbSet<InspectionPhoto> InspectionPhotos => Set<InspectionPhoto>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -378,6 +382,30 @@ public class AppDbContext : IdentityUserContext<User, Guid>, IAppDbContext
             entity.ToTable(t =>
                 t.HasCheckConstraint("CK_inspection_remarks_mode", "\"Mode\" IN ('PieceCount', 'DirectWeight', 'WholeUnitCount', 'Presence')"));
             entity.HasQueryFilter(r => r.DeletedAt == null);
+        });
+
+        modelBuilder.Entity<InspectionPallet>(entity =>
+        {
+            entity.ToTable("inspection_pallets", "inspections");
+            entity.Property(p => p.PalletNumber).IsRequired().HasMaxLength(50);
+            entity.HasOne<Inspection>().WithMany().HasForeignKey(p => p.InspectionId).OnDelete(DeleteBehavior.Restrict);
+            // ta sama paleta tylko raz w inspekcji; indeks po numerze przyspiesza szukanie duplikatów
+            entity.HasIndex(p => new { p.InspectionId, p.PalletNumber }).IsUnique().HasFilter("\"DeletedAt\" IS NULL");
+            entity.HasIndex(p => p.PalletNumber);
+            entity.HasQueryFilter(p => p.DeletedAt == null);
+        });
+
+        modelBuilder.Entity<InspectionPhoto>(entity =>
+        {
+            entity.ToTable("inspection_photos", "inspections");
+            // w bazie tylko klucze plików, same pliki leżą w magazynie (IFileStorage)
+            entity.Property(p => p.FileKey).IsRequired().HasMaxLength(500);
+            entity.Property(p => p.ThumbKey).IsRequired().HasMaxLength(500);
+            entity.HasOne<Inspection>().WithMany().HasForeignKey(p => p.InspectionId).OnDelete(DeleteBehavior.Restrict);
+            // uwagi są kasowane przy zapisie szkicu, więc zdjęcie nie może przez to zniknąć ani blokować kasowania
+            entity.HasOne<InspectionRemark>().WithMany().HasForeignKey(p => p.RemarkId).OnDelete(DeleteBehavior.SetNull);
+            entity.HasIndex(p => p.InspectionId);
+            entity.HasQueryFilter(p => p.DeletedAt == null);
         });
 
         modelBuilder.Entity<FormModuleDefect>(entity =>

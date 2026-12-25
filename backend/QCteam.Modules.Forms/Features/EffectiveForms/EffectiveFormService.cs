@@ -69,6 +69,9 @@ public class EffectiveFormService : IEffectiveFormService
             })
             .ToList();
 
-        return EffectiveFormBuilder.Build(inspectionTypeId, layers);
+        var form = EffectiveFormBuilder.Build(inspectionTypeId, layers);
+
+        // dla produktu pola pomiarowe dostają konkretną normę (min, max) z jego norm i norm kategorii
+        return productId is null ? form : await SpecificationResolver.ApplyAsync(_db, form, productId.Value, chain, ct);
     }
 }

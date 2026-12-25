@@ -32,25 +32,13 @@ public class ProductPhotoService : IProductPhotoService
         if (sortOrders.Count >= MaxPhotosPerProduct)
             return Error.Conflict("photo_limit_reached", $"A product can have at most {MaxPhotosPerProduct} photos.");
 
-        // plik czytamy do pamięci (max 5 MB), żeby sprawdzić jego zawartość przed zapisem
-        using var buffer = new MemoryStream();
-        await upload.Content.CopyToAsync(buffer);
-
-        if (buffer.Length > ImageFormat.MaxBytes)
-            return Error.Validation("file_too_large", "A photo can be at most 5 MB.");
-
-        var header = buffer.GetBuffer().AsSpan(0, (int)Math.Min(buffer.Length, 16));
-        var extension = ImageFormat.DetectExtension(header);
-
-        if (extension is null)
-            return Error.Validation("file_not_image", "The file is not a JPEG, PNG or WebP photo.");
-
-        // klucz budujemy sami (nie z nazwy pliku od klienta), więc nie da się podać ścieżki spoza magazynu
         var id = Guid.NewGuid();
-        var key = $"products/{productId}/{id}{extension}";
+        var saved = await ImageUploads.SaveAsync(_storage, $"products/{productId}", id, upload.Content);
 
-        buffer.Position = 0;
-        await _storage.SaveAsync(key, buffer, CancellationToken.None);
+        if (!saved.IsSuccess)
+            return saved.Error!;
+
+        var key = saved.Value!;
 
         var photo = new ProductPhoto
         {
@@ -70,7 +58,7 @@ public class ProductPhotoService : IProductPhotoService
         catch
         {
             // zapis do bazy się nie udał, więc nie zostawiamy osieroconego pliku
-            await _storage.DeleteAsync(key, CancellationToken.None);
+            await ImageUploads.DeleteAsync(_storage, key);
             throw;
         }
 
@@ -124,17 +112,7 @@ public class ProductPhotoService : IProductPhotoService
 
         await _db.SaveChangesAsync();
 
-        try
-        {
-            await _storage.DeleteAsync(photo.FileKey, CancellationToken.None);
-
-            if (photo.ThumbKey != photo.FileKey)
-                await _storage.DeleteAsync(photo.ThumbKey, CancellationToken.None);
-        }
-        catch (IOException)
-        {
-            // rekord jest już oznaczony jako usunięty; zostały plik nie przeszkadza użytkownikowi
-        }
+        await ImageUploads.DeleteAsync(_storage, photo.FileKey, photo.ThumbKey);
 
         return Result.Success();
     }

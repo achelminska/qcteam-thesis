@@ -27,7 +27,7 @@ public class InspectionHandlerTests
     }
 
     private static SaveInspectionRequest Save(List<AnswerRequest>? answers = null, List<RemarkRequest>? remarks = null,
-        int? sampleTu = null) => new(null, null, sampleTu, null, null, null, answers, remarks);
+        int? sampleTu = null, List<string>? pallets = null) => new(null, null, sampleTu, null, null, null, answers, remarks, pallets);
 
     private static async Task<(Result Result, FakeInspectionService Service)> RunSave(SaveInspectionRequest request)
     {
@@ -54,6 +54,15 @@ public class InspectionHandlerTests
         var (_, service) = await RunSave(Save());
 
         Assert.True(service.Called);
+    }
+
+    [Fact]
+    public async Task Save_TooLongPalletNumber_ReturnsValidationError()
+    {
+        var (result, service) = await RunSave(Save(pallets: [new string('x', 51)]));
+
+        Assert.False(result.IsSuccess);
+        Assert.False(service.Called);
     }
 
     [Fact]

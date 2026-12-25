@@ -1,4 +1,4 @@
-namespace QCteam.Modules.Catalog.Features.ProductPhotos;
+namespace QCteam.SharedKernel;
 
 // Reguły dotyczące zdjęć: dozwolone formaty, limit rozmiaru i rozpoznawanie formatu po zawartości pliku.
 public static class ImageFormat

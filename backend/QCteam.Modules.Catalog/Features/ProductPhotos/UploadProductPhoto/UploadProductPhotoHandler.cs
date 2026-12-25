@@ -10,14 +10,9 @@ public class UploadProductPhotoHandler
 
     public async Task<Result<ProductPhotoResponse>> HandleAsync(Guid productId, ProductPhotoUpload upload)
     {
-        if (upload.Length <= 0)
-            return Error.Validation("file_required", "File is required.");
-
-        if (upload.Length > ImageFormat.MaxBytes)
-            return Error.Validation("file_too_large", "A photo can be at most 5 MB.");
-
-        if (!ImageFormat.AllowedContentTypes.Contains(upload.ContentType, StringComparer.OrdinalIgnoreCase))
-            return Error.Validation("file_type_not_allowed", "Allowed photo formats: JPEG, PNG, WebP.");
+        var error = ImageUploads.Check(upload.Length, upload.ContentType);
+        if (error is not null)
+            return error;
 
         return await _service.UploadAsync(productId, upload);
     }
