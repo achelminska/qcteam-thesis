@@ -7,6 +7,7 @@ import { useDictionaries } from '../dictionaries/queries'
 import { useDefectOptions } from './defects'
 import DefectGroupForm from './DefectGroupForm'
 import FieldForm from './FieldForm'
+import { moduleItems } from './moduleItems'
 import { formTemplatesKey } from './queries'
 import {
   isSystemType,
@@ -15,7 +16,6 @@ import {
   type FormField,
   type FormFieldRequest,
   type FormModule,
-  type FormModuleDefect,
   type FormModuleDefectRequest,
   type FormModuleRequest,
 } from './types'
@@ -44,10 +44,6 @@ function describe(field: FormField, dictionaryName: string | undefined): string 
       return ''
   }
 }
-
-type Row =
-  | { kind: 'field'; id: string; sortOrder: number; field: FormField }
-  | { kind: 'defect'; id: string; sortOrder: number; group: FormModuleDefect }
 
 export default function ModuleCard({ module }: { module: FormModule }) {
   const queryClient = useQueryClient()
@@ -130,10 +126,7 @@ export default function ModuleCard({ module }: { module: FormModule }) {
   const editedDefect = module.defects.find((g) => g.id === editingDefect) ?? null
 
   // Pola i grupy usterek w jednej tabeli, w kolejności z sortOrder.
-  const rows: Row[] = [
-    ...module.fields.map((field): Row => ({ kind: 'field', id: field.id, sortOrder: field.sortOrder, field })),
-    ...module.defects.map((group): Row => ({ kind: 'defect', id: group.id, sortOrder: group.sortOrder, group })),
-  ].sort((a, b) => a.sortOrder - b.sortOrder)
+  const rows = moduleItems(module)
 
   const open = (kind: 'field' | 'defect', id: string | 'new') => {
     setError(null)
