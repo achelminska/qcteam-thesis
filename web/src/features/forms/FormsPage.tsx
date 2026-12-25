@@ -111,12 +111,23 @@ export default function FormsPage() {
     onError: (e) => setActionError(e.message),
   })
 
+  // Moduł warstwy, który dokłada pola do odziedziczonego modułu, i czy po przejściu do niego od razu otworzyć nowe pole.
+  const [openNewFieldIn, setOpenNewFieldIn] = useState<string | null>(null)
+
+  // Przechodzi do edycji własnego modułu warstwy, od razu z otwartym formularzem nowego pola.
+  const goToNewField = (moduleId: string) => {
+    setSelectedTabId(moduleId)
+    setOpenNewFieldIn(moduleId)
+    setView('own')
+  }
+
   const createModule = useMutation({
     mutationFn: (body: FormModuleRequest) =>
-      api(`/form-templates/${template?.id}/modules`, { method: 'POST', body: JSON.stringify(body) }),
-    onSuccess: () => {
+      api<{ id: string }>(`/form-templates/${template?.id}/modules`, { method: 'POST', body: JSON.stringify(body) }),
+    onSuccess: async (created, body) => {
       setAddingModule(false)
-      return refresh()
+      await refresh()
+      if (body.extendsModuleId) goToNewField(created.id)
     },
     onError: (e) => setActionError(e.message),
   })
@@ -262,7 +273,18 @@ export default function FormsPage() {
         )}
 
         {template && view === 'inherited' && inheritedQuery.data && (
-          <InheritedElements template={template} inherited={inheritedQuery.data.modules} onError={setActionError} />
+          <InheritedElements
+            template={template}
+            inherited={inheritedQuery.data.modules}
+            onError={setActionError}
+            onAddField={(moduleId) => {
+              setActionError(null)
+              const own = template.modules.find((m) => m.extendsModuleId === moduleId)
+
+              if (own) goToNewField(own.id)
+              else createModule.mutate({ name: '', sortOrder: 0, extendsModuleId: moduleId })
+            }}
+          />
         )}
 
         {template && view === 'own' && (
@@ -341,7 +363,9 @@ export default function FormsPage() {
               </div>
             </form>
           ) : (
-            activeModule && <ModuleCard key={activeModule.id} module={activeModule} />
+            activeModule && (
+              <ModuleCard key={activeModule.id} module={activeModule} startAdding={openNewFieldIn === activeModule.id} />
+            )
           )}
           </>
         )}

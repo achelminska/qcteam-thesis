@@ -45,7 +45,8 @@ function describe(field: FormField, dictionaryName: string | undefined): string 
   }
 }
 
-export default function ModuleCard({ module }: { module: FormModule }) {
+// startAdding: od razu otwiera formularz nowego pola (po kliknięciu "Add field" przy odziedziczonym module).
+export default function ModuleCard({ module, startAdding = false }: { module: FormModule; startAdding?: boolean }) {
   const queryClient = useQueryClient()
   const dictionaries = useDictionaries(false).data ?? []
   const { labelOf } = useDefectOptions()
@@ -54,7 +55,7 @@ export default function ModuleCard({ module }: { module: FormModule }) {
   const [name, setName] = useState(module.name)
   const [sortOrder, setSortOrder] = useState(String(module.sortOrder))
   // null = formularz pola zamknięty, 'new' = dodawanie, inaczej id edytowanego pola
-  const [editingField, setEditingField] = useState<string | 'new' | null>(null)
+  const [editingField, setEditingField] = useState<string | 'new' | null>(startAdding ? 'new' : null)
   // to samo dla grupy usterek: null = zamknięty, 'new' = dodawanie, inaczej id edytowanej grupy
   const [editingDefect, setEditingDefect] = useState<string | 'new' | null>(null)
   // rodzaj wstępnie wybrany w formularzu nowego pola po przełączeniu z formularza grupy usterek

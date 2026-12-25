@@ -12,11 +12,13 @@ type Props = {
   // Formularz z warstw wyżej (bez tej warstwy): to, co warstwa dziedziczy.
   inherited: FormModule[]
   onError: (message: string | null) => void
+  // Dołożenie własnego pola do odziedziczonego modułu.
+  onAddField: (moduleId: string) => void
 }
 
 // Elementy z warstw wyżej. Warstwa nie zmienia ich w tamtych szablonach, tylko zapisuje u siebie nadpisania
 // (ukrycie, "Required"), więc inne produkty i kategorie nic na tym nie tracą.
-export default function InheritedElements({ template, inherited, onError }: Props) {
+export default function InheritedElements({ template, inherited, onError, onAddField }: Props) {
   const queryClient = useQueryClient()
   const { labelOf } = useDefectOptions()
   const { overrides } = template
@@ -50,7 +52,14 @@ export default function InheritedElements({ template, inherited, onError }: Prop
           <section key={module.id} className="rounded-2xl border border-line bg-surface p-5 shadow-lift">
             <div className="flex items-center justify-between gap-3">
               <h2 className={moduleHidden ? 'text-muted line-through' : ''}>{module.name}</h2>
-              <span className="text-xs">{hiddenButton(module.id)}</span>
+              <span className="space-x-3 text-xs">
+                {!moduleHidden && (
+                  <Button variant="link" type="button" onClick={() => onAddField(module.id)}>
+                    Add field
+                  </Button>
+                )}
+                {hiddenButton(module.id)}
+              </span>
             </div>
             <table className="mt-3 w-full text-left text-sm">
               <tbody>
