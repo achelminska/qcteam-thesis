@@ -5,6 +5,7 @@ import { productPhotosKey, useProductPhotos } from './queries'
 import type { ProductPhoto } from './types'
 import AuthImage from '../../components/AuthImage'
 import Button from '../../components/Button'
+import PhotoPreview from '../../components/PhotoPreview'
 import { useAuth } from '../auth/auth'
 
 // Limit z backendu (ProductPhotoService.MaxPhotosPerProduct), tu tylko do wylaczenia przycisku dodawania.
@@ -118,18 +119,7 @@ export default function ProductPhotos({ productId }: { productId: string }) {
         </ul>
       )}
 
-      {preview && (
-        <div
-          className="fixed inset-0 z-30 flex items-center justify-center bg-ink/70 p-6"
-          onClick={() => setPreview(null)}
-        >
-          <AuthImage
-            url={preview.fileUrl}
-            alt="Product photo"
-            className="max-h-full max-w-full rounded-xl bg-surface object-contain"
-          />
-        </div>
-      )}
+      {preview && <PhotoPreview url={preview.fileUrl} alt="Product photo" onClose={() => setPreview(null)} />}
     </div>
   )
 }

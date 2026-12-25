@@ -29,7 +29,7 @@ const head: NavGroup[] = [
     title: null,
     items: [
       { label: 'Dashboard', icon: LayoutDashboard },
-      { label: 'Inspections', icon: ClipboardList },
+      { label: 'Inspections', icon: ClipboardList, to: '/inspections' },
       { label: 'Analytics', icon: BarChart3 },
       { label: 'Notifications', icon: Bell },
     ],

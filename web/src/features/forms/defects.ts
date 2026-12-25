@@ -5,7 +5,7 @@ import { useFormLayer } from './layer'
 export type DefectOption = { id: string; label: string }
 
 // Ścieżka w drzewie usterek, np. "Quality Problems › Uszkodzenia mechaniczne".
-function pathOf(type: DefectType, byId: Map<string, DefectType>): string {
+export function pathOf(type: DefectType, byId: Map<string, DefectType>): string {
   const parent = type.parentId ? byId.get(type.parentId) : undefined
   return parent ? `${pathOf(parent, byId)} › ${type.name}` : type.name
 }

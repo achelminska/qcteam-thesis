@@ -6,6 +6,11 @@ export function formatLimits(min: number | null, max: number | null, unit: strin
   return '–'
 }
 
+// Czy wartość mieści się w normie (brak granicy znaczy brak ograniczenia z tej strony).
+export function inRange(value: number, min: number | null, max: number | null): boolean {
+  return (min === null || value >= min) && (max === null || value <= max)
+}
+
 // Puste pole formularza to brak granicy (null), w przeciwnym razie liczba.
 export function toNumberOrNull(value: string): number | null {
   const trimmed = value.trim()
