@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <ProjectReference Include="..\QCteam.SharedKernel\QCteam.SharedKernel.csproj" />
+    <ProjectReference Include="..\QCteam.Modules.Catalog\QCteam.Modules.Catalog.csproj" />
+    <ProjectReference Include="..\QCteam.Modules.Forms\QCteam.Modules.Forms.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>

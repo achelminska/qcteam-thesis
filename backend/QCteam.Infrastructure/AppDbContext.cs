@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore.ChangeTracking;
 using QCteam.Modules.Catalog.Domain;
 using QCteam.Modules.Forms.Domain;
 using QCteam.Modules.Identity.Domain;
+using QCteam.Modules.Inspections.Domain;
 using QCteam.SharedKernel;
 
 namespace QCteam.Infrastructure;
@@ -43,6 +44,14 @@ public class AppDbContext : IdentityUserContext<User, Guid>, IAppDbContext
     public DbSet<FormField> FormFields => Set<FormField>();
 
     public DbSet<FormModuleDefect> FormModuleDefects => Set<FormModuleDefect>();
+
+    public DbSet<Inspection> Inspections => Set<Inspection>();
+
+    public DbSet<InspectionAnswer> InspectionAnswers => Set<InspectionAnswer>();
+
+    public DbSet<InspectionMeasurement> InspectionMeasurements => Set<InspectionMeasurement>();
+
+    public DbSet<InspectionRemark> InspectionRemarks => Set<InspectionRemark>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -311,6 +320,64 @@ public class AppDbContext : IdentityUserContext<User, Guid>, IAppDbContext
                     "(\"Type\" NOT IN ('Number', 'Scale') AND \"Min\" IS NULL AND \"Max\" IS NULL)");
             });
             entity.HasQueryFilter(f => f.DeletedAt == null);
+        });
+
+        modelBuilder.Entity<Inspection>(entity =>
+        {
+            entity.ToTable("inspections", "inspections");
+            // enumy zapisane jako tekst, pilnowane przez CHECK
+            entity.Property(i => i.Status).HasConversion<string>().HasMaxLength(10);
+            entity.Property(i => i.Result).HasConversion<string>().HasMaxLength(10);
+            entity.Property(i => i.PurchaseOrder).HasMaxLength(100);
+            entity.Property(i => i.Comment).HasMaxLength(2000);
+            entity.Property(i => i.FinishReason).HasMaxLength(200);
+            entity.Property(i => i.SampleWeightPerCu).HasPrecision(10, 3);
+            entity.Property(i => i.MissingRequired).HasColumnType("jsonb");
+            entity.Property(i => i.TemplateSnapshot).HasColumnType("jsonb");
+            // Restrict = baza nie pozwoli fizycznie usunąć produktu, typu inspekcji ani kontrolera z inspekcjami
+            entity.HasOne<Product>().WithMany().HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<InspectionType>().WithMany().HasForeignKey(i => i.InspectionTypeId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<User>().WithMany().HasForeignKey(i => i.ControllerId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(i => new { i.ProductId, i.StartedAt });
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_inspections_status", "\"Status\" IN ('Draft', 'Completed', 'Cancelled')");
+                t.HasCheckConstraint("CK_inspections_result", "\"Result\" IS NULL OR \"Result\" IN ('Accepted', 'Rejected')");
+                // wynik i data zakończenia są tylko przy zakończonej inspekcji
+                t.HasCheckConstraint("CK_inspections_completed", "(\"Status\" = 'Completed') = (\"Result\" IS NOT NULL AND \"CompletedAt\" IS NOT NULL)");
+            });
+            entity.HasQueryFilter(i => i.DeletedAt == null);
+        });
+
+        modelBuilder.Entity<InspectionAnswer>(entity =>
+        {
+            entity.ToTable("inspection_answers", "inspections");
+            entity.Property(a => a.ValueText).HasMaxLength(2000);
+            entity.HasOne<Inspection>().WithMany().HasForeignKey(a => a.InspectionId).OnDelete(DeleteBehavior.Restrict);
+            // jedna odpowiedź na pole w inspekcji
+            entity.HasIndex(a => new { a.InspectionId, a.FieldId }).IsUnique().HasFilter("\"DeletedAt\" IS NULL");
+            entity.HasQueryFilter(a => a.DeletedAt == null);
+        });
+
+        modelBuilder.Entity<InspectionMeasurement>(entity =>
+        {
+            entity.ToTable("inspection_measurements", "inspections");
+            entity.Property(m => m.Value).HasPrecision(12, 3);
+            entity.HasOne<InspectionAnswer>().WithMany().HasForeignKey(m => m.AnswerId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasIndex(m => new { m.AnswerId, m.SeriesIndex }).IsUnique().HasFilter("\"DeletedAt\" IS NULL");
+            entity.HasQueryFilter(m => m.DeletedAt == null);
+        });
+
+        modelBuilder.Entity<InspectionRemark>(entity =>
+        {
+            entity.ToTable("inspection_remarks", "inspections");
+            entity.Property(r => r.Mode).HasConversion<string>().HasMaxLength(20);
+            entity.Property(r => r.RawValue).HasPrecision(12, 3);
+            entity.HasOne<Inspection>().WithMany().HasForeignKey(r => r.InspectionId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<DefectType>().WithMany().HasForeignKey(r => r.DefectTypeId).OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(t =>
+                t.HasCheckConstraint("CK_inspection_remarks_mode", "\"Mode\" IN ('PieceCount', 'DirectWeight', 'WholeUnitCount', 'Presence')"));
+            entity.HasQueryFilter(r => r.DeletedAt == null);
         });
 
         modelBuilder.Entity<FormModuleDefect>(entity =>

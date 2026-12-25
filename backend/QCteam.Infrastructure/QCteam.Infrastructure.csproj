@@ -4,6 +4,7 @@
     <ProjectReference Include="..\QCteam.SharedKernel\QCteam.SharedKernel.csproj" />
     <ProjectReference Include="..\QCteam.Modules.Catalog\QCteam.Modules.Catalog.csproj" />
     <ProjectReference Include="..\QCteam.Modules.Forms\QCteam.Modules.Forms.csproj" />
+    <ProjectReference Include="..\QCteam.Modules.Inspections\QCteam.Modules.Inspections.csproj" />
     <ProjectReference Include="..\QCteam.Modules.Identity\QCteam.Modules.Identity.csproj" />
   </ItemGroup>
 
