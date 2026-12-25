@@ -6,7 +6,7 @@ namespace QCteam.Modules.Forms.Features.Common;
 
 // Szablon, do którego należy moduł, i jego warstwa. Potrzebne wszędzie tam, gdzie
 // zapis w module zależy od szablonu (pola, grupy usterek).
-internal record ModuleContext(Guid TemplateId, FormTemplateScope Scope);
+internal record ModuleContext(Guid TemplateId, FormTemplateScope Scope, Guid? CategoryId, Guid? ProductId);
 
 internal static class FormModuleLookup
 {
@@ -21,11 +21,9 @@ internal static class FormModuleLookup
         if (templateId is null)
             return null;
 
-        var scope = await db.Set<FormTemplate>()
+        return await db.Set<FormTemplate>()
             .Where(t => t.Id == templateId)
-            .Select(t => t.Scope)
+            .Select(t => new ModuleContext(t.Id, t.Scope, t.CategoryId, t.ProductId))
             .FirstAsync();
-
-        return new ModuleContext(templateId.Value, scope);
     }
 }

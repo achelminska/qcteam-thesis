@@ -3,6 +3,8 @@ using QCteam.Modules.Forms.Domain;
 using QCteam.Modules.Forms.Features.FormFields;
 using QCteam.Modules.Forms.Features.FormModuleDefects;
 using QCteam.SharedKernel;
+using CatalogCategory = QCteam.Modules.Catalog.Domain.Category;
+using CatalogProduct = QCteam.Modules.Catalog.Domain.Product;
 
 namespace QCteam.Modules.Forms.Features.FormTemplates;
 
@@ -25,20 +27,62 @@ public class FormTemplateService : IFormTemplateService
         if (typeActive == false)
             return Error.Validation("inspection_type_inactive", "The selected inspection type is inactive.");
 
-        // jeden szablon globalny na typ inspekcji (to samo pilnuje unikalny indeks w bazie)
-        if (await _db.Set<FormTemplate>().AnyAsync(t => t.InspectionTypeId == request.InspectionTypeId && t.Scope == FormTemplateScope.Global))
-            return Error.Conflict("form_template_exists", "This inspection type already has a global form template.");
+        var targetError = await CheckTargetAsync(request);
+        if (targetError is not null)
+            return targetError;
+
+        // jeden szablon na typ inspekcji, warstwę i cel (to samo pilnują unikalne indeksy w bazie)
+        if (await _db.Set<FormTemplate>().AnyAsync(t =>
+                t.InspectionTypeId == request.InspectionTypeId && t.Scope == request.Scope
+                && t.CategoryId == request.CategoryId && t.ProductId == request.ProductId))
+            return Error.Conflict("form_template_exists", "This inspection type already has a form template for this layer.");
 
         var template = new FormTemplate
         {
             InspectionTypeId = request.InspectionTypeId,
-            Scope = FormTemplateScope.Global
+            Scope = request.Scope,
+            CategoryId = request.CategoryId,
+            ProductId = request.ProductId
         };
 
         _db.Set<FormTemplate>().Add(template);
         await _db.SaveChangesAsync();
 
         return ToSummary(template);
+    }
+
+    // Kategoria albo produkt warstwy musi istnieć i być aktywny (kształt żądania sprawdza handler).
+    private async Task<Error?> CheckTargetAsync(FormTemplateRequest request)
+    {
+        if (request.CategoryId is not null)
+        {
+            var active = await _db.Set<CatalogCategory>()
+                .Where(c => c.Id == request.CategoryId)
+                .Select(c => (bool?)c.IsActive)
+                .FirstOrDefaultAsync();
+
+            if (active is null)
+                return Error.Validation("category_not_found", "The selected category does not exist.");
+
+            if (active == false)
+                return Error.Validation("category_inactive", "The selected category is inactive.");
+        }
+
+        if (request.ProductId is not null)
+        {
+            var active = await _db.Set<CatalogProduct>()
+                .Where(p => p.Id == request.ProductId)
+                .Select(p => (bool?)p.IsActive)
+                .FirstOrDefaultAsync();
+
+            if (active is null)
+                return Error.Validation("product_not_found", "The selected product does not exist.");
+
+            if (active == false)
+                return Error.Validation("product_inactive", "The selected product is inactive.");
+        }
+
+        return null;
     }
 
     public async Task<Result<FormTemplateResponse>> GetAsync(Guid id, CancellationToken ct)
@@ -74,6 +118,7 @@ public class FormTemplateService : IFormTemplateService
 
         return new FormTemplateResponse(
             template.Id, template.InspectionTypeId, template.Scope, template.CategoryId, template.ProductId,
+            template.CopiedFromTemplateId, template.CopiedAt, template.Overrides,
             template.IsActive, template.CreatedAt, template.UpdatedAt, tree);
     }
 
@@ -114,5 +159,6 @@ public class FormTemplateService : IFormTemplateService
     }
 
     private static FormTemplateSummary ToSummary(FormTemplate t) => new(
-        t.Id, t.InspectionTypeId, t.Scope, t.CategoryId, t.ProductId, t.IsActive, t.CreatedAt, t.UpdatedAt);
+        t.Id, t.InspectionTypeId, t.Scope, t.CategoryId, t.ProductId, t.CopiedFromTemplateId, t.CopiedAt,
+        t.IsActive, t.CreatedAt, t.UpdatedAt);
 }

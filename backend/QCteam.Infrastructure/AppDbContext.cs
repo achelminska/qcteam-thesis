@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using QCteam.Modules.Catalog.Domain;
 using QCteam.Modules.Forms.Domain;
 using QCteam.Modules.Identity.Domain;
@@ -213,13 +214,36 @@ public class AppDbContext : IdentityUserContext<User, Guid>, IAppDbContext
             entity.HasOne<InspectionType>().WithMany().HasForeignKey(t => t.InspectionTypeId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<Category>().WithMany().HasForeignKey(t => t.CategoryId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<Product>().WithMany().HasForeignKey(t => t.ProductId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<FormTemplate>().WithMany().HasForeignKey(t => t.CopiedFromTemplateId).OnDelete(DeleteBehavior.Restrict);
+            // zmiany względem warstw wyżej to jedna kolumna jsonb
+            entity.Property(t => t.Overrides)
+                .HasColumnType("jsonb")
+                .HasDefaultValueSql("'{\"Hidden\":[],\"Fields\":{},\"Tolerances\":[]}'")
+                .HasConversion(
+                    v => FormTemplateOverridesJson.Serialize(v),
+                    v => FormTemplateOverridesJson.Deserialize(v),
+                    new ValueComparer<FormTemplateOverrides>(
+                        (a, b) => FormTemplateOverridesJson.Serialize(a!) == FormTemplateOverridesJson.Serialize(b!),
+                        v => FormTemplateOverridesJson.Serialize(v).GetHashCode(),
+                        v => FormTemplateOverridesJson.Deserialize(FormTemplateOverridesJson.Serialize(v))));
             // jeden szablon globalny na typ inspekcji (wśród nieusuniętych)
             entity.HasIndex(t => t.InspectionTypeId)
                 .IsUnique()
                 .HasDatabaseName("IX_form_templates_global")
                 .HasFilter("\"Scope\" = 'Global' AND \"DeletedAt\" IS NULL");
+            // jeden szablon na typ inspekcji i kategorię albo produkt (wśród nieusuniętych)
+            entity.HasIndex(t => new { t.InspectionTypeId, t.CategoryId })
+                .IsUnique()
+                .HasDatabaseName("IX_form_templates_category")
+                .HasFilter("\"Scope\" = 'Category' AND \"DeletedAt\" IS NULL");
+            entity.HasIndex(t => new { t.InspectionTypeId, t.ProductId })
+                .IsUnique()
+                .HasDatabaseName("IX_form_templates_product")
+                .HasFilter("\"Scope\" = 'Product' AND \"DeletedAt\" IS NULL");
             entity.ToTable(t =>
             {
+                // skąd skopiowano i kiedy idzie w parze
+                t.HasCheckConstraint("CK_form_templates_copied", "(\"CopiedFromTemplateId\" IS NULL) = (\"CopiedAt\" IS NULL)");
                 t.HasCheckConstraint("CK_form_templates_scope", "\"Scope\" IN ('Global', 'Category', 'Product')");
                 // warstwa i jej cel idą w parze: Global bez celu, Category tylko z kategorią, Product tylko z produktem
                 t.HasCheckConstraint("CK_form_templates_target",

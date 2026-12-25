@@ -774,6 +774,12 @@ namespace QCteam.Infrastructure.Migrations
                     b.Property<Guid?>("CategoryId")
                         .HasColumnType("uuid");
 
+                    b.Property<DateTime?>("CopiedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("CopiedFromTemplateId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -785,6 +791,12 @@ namespace QCteam.Infrastructure.Migrations
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("Overrides")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("jsonb")
+                        .HasDefaultValueSql("'{\"Hidden\":[],\"Fields\":{},\"Tolerances\":[]}'");
 
                     b.Property<Guid?>("ProductId")
                         .HasColumnType("uuid");
@@ -801,6 +813,8 @@ namespace QCteam.Infrastructure.Migrations
 
                     b.HasIndex("CategoryId");
 
+                    b.HasIndex("CopiedFromTemplateId");
+
                     b.HasIndex("InspectionTypeId")
                         .IsUnique()
                         .HasDatabaseName("IX_form_templates_global")
@@ -808,8 +822,20 @@ namespace QCteam.Infrastructure.Migrations
 
                     b.HasIndex("ProductId");
 
+                    b.HasIndex("InspectionTypeId", "CategoryId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_form_templates_category")
+                        .HasFilter("\"Scope\" = 'Category' AND \"DeletedAt\" IS NULL");
+
+                    b.HasIndex("InspectionTypeId", "ProductId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_form_templates_product")
+                        .HasFilter("\"Scope\" = 'Product' AND \"DeletedAt\" IS NULL");
+
                     b.ToTable("form_templates", "forms", t =>
                         {
+                            t.HasCheckConstraint("CK_form_templates_copied", "(\"CopiedFromTemplateId\" IS NULL) = (\"CopiedAt\" IS NULL)");
+
                             t.HasCheckConstraint("CK_form_templates_scope", "\"Scope\" IN ('Global', 'Category', 'Product')");
 
                             t.HasCheckConstraint("CK_form_templates_target", "(\"Scope\" = 'Global' AND \"CategoryId\" IS NULL AND \"ProductId\" IS NULL) OR (\"Scope\" = 'Category' AND \"CategoryId\" IS NOT NULL AND \"ProductId\" IS NULL) OR (\"Scope\" = 'Product' AND \"CategoryId\" IS NULL AND \"ProductId\" IS NOT NULL)");
@@ -1170,6 +1196,11 @@ namespace QCteam.Infrastructure.Migrations
                     b.HasOne("QCteam.Modules.Catalog.Domain.Category", null)
                         .WithMany()
                         .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("QCteam.Modules.Forms.Domain.FormTemplate", null)
+                        .WithMany()
+                        .HasForeignKey("CopiedFromTemplateId")
                         .OnDelete(DeleteBehavior.Restrict);
 
                     b.HasOne("QCteam.Modules.Forms.Domain.InspectionType", null)

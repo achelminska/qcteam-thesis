@@ -4,8 +4,12 @@ using QCteam.Modules.Forms.Features.FormModuleDefects;
 
 namespace QCteam.Modules.Forms.Features.FormTemplates;
 
-// Na razie tworzymy tylko szablon globalny, więc wystarczy typ inspekcji.
-public record FormTemplateRequest(Guid InspectionTypeId);
+// Warstwa i jej cel: Global bez celu, Category z CategoryId, Product z ProductId.
+public record FormTemplateRequest(
+    Guid InspectionTypeId,
+    FormTemplateScope Scope = FormTemplateScope.Global,
+    Guid? CategoryId = null,
+    Guid? ProductId = null);
 
 public record FormTemplateSummary(
     Guid Id,
@@ -13,6 +17,8 @@ public record FormTemplateSummary(
     FormTemplateScope Scope,
     Guid? CategoryId,
     Guid? ProductId,
+    Guid? CopiedFromTemplateId,
+    DateTime? CopiedAt,
     bool IsActive,
     DateTime CreatedAt,
     DateTime UpdatedAt);
@@ -31,6 +37,9 @@ public record FormTemplateResponse(
     FormTemplateScope Scope,
     Guid? CategoryId,
     Guid? ProductId,
+    Guid? CopiedFromTemplateId,
+    DateTime? CopiedAt,
+    FormTemplateOverrides Overrides,
     bool IsActive,
     DateTime CreatedAt,
     DateTime UpdatedAt,

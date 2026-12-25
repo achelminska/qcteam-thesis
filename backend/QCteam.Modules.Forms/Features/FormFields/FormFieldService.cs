@@ -20,7 +20,7 @@ public class FormFieldService : IFormFieldService
         if (context is null)
             return Error.NotFound("form_module_not_found", "Form module not found.");
 
-        var referenceError = await CheckReferencesAsync(request, context.Scope)
+        var referenceError = await CheckReferencesAsync(request, context)
                              ?? await CheckSingletonAsync(request, context.TemplateId, null);
         if (referenceError is not null)
             return referenceError;
@@ -43,8 +43,8 @@ public class FormFieldService : IFormFieldService
 
         var context = await _db.FindContextAsync(field.ModuleId);
 
-        var referenceError = await CheckReferencesAsync(request, context!.Scope)
-                             ?? await CheckSingletonAsync(request, context.TemplateId, id);
+        var referenceError = await CheckReferencesAsync(request, context!)
+                             ?? await CheckSingletonAsync(request, context!.TemplateId, id);
         if (referenceError is not null)
             return referenceError;
 
@@ -86,8 +86,8 @@ public class FormFieldService : IFormFieldService
             : null;
     }
 
-    // Słownik, norma i usterki muszą istnieć. Szablon globalny nie zna produktu, więc może wskazać normę tylko po nazwie.
-    private async Task<Error?> CheckReferencesAsync(FormFieldRequest request, FormTemplateScope scope)
+    // Słownik, norma i usterki muszą istnieć i pasować do warstwy. Szablon globalny nie zna produktu, więc może wskazać normę tylko po nazwie.
+    private async Task<Error?> CheckReferencesAsync(FormFieldRequest request, ModuleContext context)
     {
         if (request.DictionaryId is not null)
         {
@@ -105,11 +105,26 @@ public class FormFieldService : IFormFieldService
 
         if (request.SpecificationId is not null)
         {
-            if (scope == FormTemplateScope.Global)
+            if (context.Scope == FormTemplateScope.Global)
                 return Error.Validation("specification_id_global", "A global template cannot point to one specification; use the specification name.");
 
-            if (!await _db.Set<CatalogSpecification>().AnyAsync(s => s.Id == request.SpecificationId))
+            var specification = await _db.Set<CatalogSpecification>()
+                .Where(s => s.Id == request.SpecificationId)
+                .Select(s => new { s.CategoryId, s.ProductId })
+                .FirstOrDefaultAsync();
+
+            if (specification is null)
                 return Error.Validation("specification_not_found", "The selected specification does not exist.");
+
+            // norma produktu pasuje do warstwy tego produktu, norma kategorii do warstwy tej kategorii (lub podkategorii)
+            var categoryIds = await _db.AllowedCategoryIdsAsync(context);
+
+            var fits = specification.ProductId is not null
+                ? specification.ProductId == context.ProductId
+                : categoryIds.Contains(specification.CategoryId!.Value);
+
+            if (!fits)
+                return Error.Validation("specification_scoped", "This specification belongs to another category or product than this form layer.");
         }
 
         if (!string.IsNullOrWhiteSpace(request.SpecName))
@@ -120,9 +135,9 @@ public class FormFieldService : IFormFieldService
                 return Error.Validation("specification_not_found", "No specification with this name exists.");
         }
 
-        return await DefectTypeReference.CheckAsync(_db, request.DefectBelowId, scope)
-               ?? await DefectTypeReference.CheckAsync(_db, request.DefectAboveId, scope)
-               ?? await DefectTypeReference.CheckAsync(_db, request.DefectMismatchId, scope);
+        return await DefectTypeReference.CheckAsync(_db, request.DefectBelowId, context)
+               ?? await DefectTypeReference.CheckAsync(_db, request.DefectAboveId, context)
+               ?? await DefectTypeReference.CheckAsync(_db, request.DefectMismatchId, context);
     }
 
     private static void Apply(FormField field, FormFieldRequest request)

@@ -18,7 +18,7 @@ public class FormModuleDefectService : IFormModuleDefectService
         if (context is null)
             return Error.NotFound("form_module_not_found", "Form module not found.");
 
-        var error = await DefectTypeReference.CheckAsync(_db, request.DefectTypeId, context.Scope)
+        var error = await DefectTypeReference.CheckAsync(_db, request.DefectTypeId, context)
                     ?? await CheckUniqueAsync(moduleId, request.DefectTypeId, null);
         if (error is not null)
             return error;
@@ -45,7 +45,7 @@ public class FormModuleDefectService : IFormModuleDefectService
 
         var context = await _db.FindContextAsync(group.ModuleId);
 
-        var error = await DefectTypeReference.CheckAsync(_db, request.DefectTypeId, context!.Scope)
+        var error = await DefectTypeReference.CheckAsync(_db, request.DefectTypeId, context!)
                     ?? await CheckUniqueAsync(group.ModuleId, request.DefectTypeId, id);
         if (error is not null)
             return error;

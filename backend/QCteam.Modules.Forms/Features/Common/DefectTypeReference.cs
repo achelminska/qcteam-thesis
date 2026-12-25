@@ -7,10 +7,10 @@ namespace QCteam.Modules.Forms.Features.Common;
 
 internal static class DefectTypeReference
 {
-    // Sprawdza usterkę wskazaną w formularzu: musi istnieć i być aktywna. Szablon globalny dotyczy
-    // wszystkich produktów, więc może używać tylko usterek ogólnych (bez kategorii i produktu).
+    // Sprawdza usterkę wskazaną w formularzu: musi istnieć i być aktywna. Usterka ogólna pasuje do każdej warstwy;
+    // usterka kategorii albo produktu tylko do warstwy tej kategorii (lub jej podkategorii) albo tego produktu.
     // Zwraca Error albo null, gdy wszystko jest w porządku; null w defectTypeId oznacza "brak usterki".
-    public static async Task<Error?> CheckAsync(IAppDbContext db, Guid? defectTypeId, FormTemplateScope scope)
+    public static async Task<Error?> CheckAsync(IAppDbContext db, Guid? defectTypeId, ModuleContext context)
     {
         if (defectTypeId is null)
             return null;
@@ -26,9 +26,19 @@ internal static class DefectTypeReference
         if (!defect.IsActive)
             return Error.Validation("defect_type_inactive", "The selected defect type is inactive.");
 
-        if (scope == FormTemplateScope.Global && (defect.CategoryId is not null || defect.ProductId is not null))
-            return Error.Validation("defect_type_scoped", "A global form can only use general defect types, not ones assigned to a category or product.");
+        if (defect.CategoryId is null && defect.ProductId is null)
+            return null;
 
-        return null;
+        var categoryIds = await db.AllowedCategoryIdsAsync(context);
+
+        var fits = (defect.CategoryId is not null && categoryIds.Contains(defect.CategoryId.Value))
+                   || (defect.ProductId is not null && defect.ProductId == context.ProductId);
+
+        if (fits)
+            return null;
+
+        return context.Scope == FormTemplateScope.Global
+            ? Error.Validation("defect_type_scoped", "A global form can only use general defect types, not ones assigned to a category or product.")
+            : Error.Validation("defect_type_scoped", "This defect type belongs to another category or product than this form layer.");
     }
 }
