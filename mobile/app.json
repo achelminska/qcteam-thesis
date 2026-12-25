@@ -21,7 +21,15 @@
     "scheme": "qcteam",
     "plugins": [
       "expo-router",
-      "expo-secure-store"
+      "expo-secure-store",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "QCteam uses the camera to take photos during inspections.",
+          "photosPermission": "QCteam lets you attach photos from your library to inspections."
+        }
+      ],
+      "expo-image"
     ]
   }
 }

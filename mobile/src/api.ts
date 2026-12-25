@@ -1,8 +1,9 @@
+import { File, UploadType, type UploadResult } from 'expo-file-system'
 import * as SecureStore from 'expo-secure-store'
 
 // Adres API bierzemy z .env (EXPO_PUBLIC_API_URL). Na telefonie "localhost" to sam telefon,
 // więc tam trzeba podać adres komputera w sieci, np. http://192.168.1.20:5133.
-const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:5133'
+export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:5133'
 
 const TOKEN_KEY = 'qcteam.token'
 
@@ -53,4 +54,37 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
 
   if (response.status === 204) return undefined as T
   return response.json() as Promise<T>
+}
+
+// Wysyła plik z telefonu jako multipart (pole fieldName ma plik, parameters to zwykłe pola formularza).
+// Plik czyta natywnie File z expo-file-system (File.upload); zwykły FormData z {uri} nie otwierał plików z katalogu aplikacji.
+export async function uploadFile<T>(
+  path: string,
+  fileUri: string,
+  { fieldName, mimeType, parameters }: { fieldName: string; mimeType: string; parameters: Record<string, string> },
+): Promise<T> {
+  const token = await tokenStorage.get()
+
+  let result: UploadResult
+  try {
+    result = await new File(fileUri).upload(`${API_URL}/api${path}`, {
+      httpMethod: 'POST',
+      uploadType: UploadType.MULTIPART,
+      fieldName,
+      mimeType,
+      parameters,
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    })
+  } catch {
+    throw new ApiError(0, 'Cannot reach the server. Check your internet connection and the API address.')
+  }
+
+  const body = result.body ? JSON.parse(result.body) : null
+
+  if (result.status < 200 || result.status >= 300) {
+    if (result.status === 401 && token) onUnauthorized()
+    throw new ApiError(result.status, body?.title ?? 'Something went wrong. Please try again.')
+  }
+
+  return body as T
 }
