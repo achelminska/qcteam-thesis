@@ -7,6 +7,8 @@ import type { LoginResponse } from './types'
 type AuthContextValue = {
   isLoggedIn: boolean
   user: CurrentUser | null
+  // Zapisy w katalogu może robić tylko Head. To wygoda w interfejsie: prawdziwą ochronę robi API.
+  isHead: boolean
   login: (email: string, password: string) => Promise<void>
   logout: () => void
 }
@@ -15,6 +17,7 @@ const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [token, setToken] = useState<string | null>(tokenStorage.get())
+  const user = token ? readUser(token) : null
 
   async function login(email: string, password: string) {
     const response = await api<LoginResponse>('/auth/login', {
@@ -35,7 +38,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => setUnauthorizedHandler(logout), [])
 
   return (
-    <AuthContext.Provider value={{ isLoggedIn: token !== null, user: token ? readUser(token) : null, login, logout }}>
+    <AuthContext.Provider value={{ isLoggedIn: token !== null, user, isHead: user?.role === 'Head', login, logout }}>
       {children}
     </AuthContext.Provider>
   )

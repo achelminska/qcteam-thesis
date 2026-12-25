@@ -26,7 +26,7 @@ export default function Layout() {
       <header className="sticky top-0 z-20 flex h-14 items-center gap-4 border-b border-line bg-surface px-5">
         <button
           onClick={toggleNav}
-          className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
           aria-label={navOpen ? 'Collapse menu' : 'Expand menu'}
           title={navOpen ? 'Collapse menu' : 'Expand menu'}
         >
@@ -55,7 +55,7 @@ export default function Layout() {
 
       <div className="flex">
         <aside
-          className={`sticky top-14 z-10 h-[calc(100vh-3.5rem)] flex-shrink-0 self-start overflow-y-auto border-r border-line bg-surface py-3 transition-[width] duration-150 ${
+          className={`sticky top-14 z-10 h-[calc(100vh-3.5rem)] shrink-0 self-start overflow-y-auto border-r border-line bg-surface py-3 transition-[width] duration-150 ${
             navOpen ? 'w-56 px-3' : 'w-16 px-2'
           }`}
         >
@@ -72,7 +72,7 @@ export default function Layout() {
                 }`
                 const content = (
                   <>
-                    <span className="flex w-6 flex-shrink-0 justify-center">
+                    <span className="flex w-6 shrink-0 justify-center">
                       <Icon size={17} strokeWidth={2} />
                     </span>
                     {navOpen && <span className="flex-1 truncate">{label}</span>}

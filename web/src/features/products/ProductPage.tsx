@@ -10,6 +10,8 @@ import { categoryLabel } from '../categories/categories'
 import { useCategories } from '../categories/queries'
 import { productKey, productsKey, useProduct } from './queries'
 import type { Product, ProductRequest } from './types'
+import Button from '../../components/Button'
+import { useAuth } from '../auth/auth'
 
 // Pola formularza trzymamy jako tekst, bo tak działają inputy. Na liczby zamieniamy dopiero przy wysyłce.
 type Form = {
@@ -69,6 +71,7 @@ const toRequest = (f: Form): ProductRequest => ({
 })
 
 export default function ProductPage() {
+  const { isHead } = useAuth()
   const { id } = useParams()
   const navigate = useNavigate()
   const queryClient = useQueryClient()
@@ -156,9 +159,11 @@ export default function ProductPage() {
             >
               {product.isActive ? 'Active' : 'Inactive'}
             </span>
-            <button type="button" onClick={toggleActive} className="rounded-md border border-line px-2.5 py-1 text-xs">
-              {product.isActive ? 'Deactivate' : 'Activate'}
-            </button>
+            {isHead && (
+              <button type="button" onClick={toggleActive} className="rounded-md border border-line px-2.5 py-1 text-xs">
+                {product.isActive ? 'Deactivate' : 'Activate'}
+              </button>
+            )}
           </>
         )}
       </div>
@@ -189,7 +194,7 @@ export default function ProductPage() {
         onSubmit={save}
         className={`space-y-6 rounded-2xl border border-line bg-surface p-5 shadow-lift ${tab === 'profile' ? '' : 'hidden'}`}
       >
-        <fieldset className="grid gap-3 sm:grid-cols-6">
+        <fieldset disabled={!isHead} className="grid gap-3 sm:grid-cols-6">
           <legend className="mb-2 text-sm font-medium">Identity</legend>
           <label className="block text-sm sm:col-span-4">
             Name
@@ -235,7 +240,7 @@ export default function ProductPage() {
           </label>
         </fieldset>
 
-        <fieldset className="grid gap-3 sm:grid-cols-2">
+        <fieldset disabled={!isHead} className="grid gap-3 sm:grid-cols-2">
           <legend className="mb-2 text-sm font-medium">Codes</legend>
           <label className="block text-sm">
             Barcode CU · consumer pack
@@ -255,7 +260,7 @@ export default function ProductPage() {
           </label>
         </fieldset>
 
-        <fieldset className="grid gap-3 sm:grid-cols-3">
+        <fieldset disabled={!isHead} className="grid gap-3 sm:grid-cols-3">
           <legend className="mb-2 text-sm font-medium">Packaging</legend>
           <label className="block text-sm">
             CU per TU
@@ -294,16 +299,14 @@ export default function ProductPage() {
 
         {error && <p className="text-sm text-bad">{error}</p>}
 
-        <div className="flex items-center gap-3">
-          <button
-            type="submit"
-            disabled={saving}
-            className="rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
-          >
-            {saving ? 'Saving…' : isNew ? 'Create product' : 'Save changes'}
-          </button>
-          {saved && <span className="text-sm text-ok">Saved.</span>}
-        </div>
+        {isHead && (
+          <div className="flex items-center gap-3">
+            <Button type="submit" disabled={saving}>
+              {saving ? 'Saving…' : isNew ? 'Create product' : 'Save changes'}
+            </Button>
+            {saved && <span className="text-sm text-ok">Saved.</span>}
+          </div>
+        )}
       </form>
     </div>
   )

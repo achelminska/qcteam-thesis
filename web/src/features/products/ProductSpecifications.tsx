@@ -6,6 +6,8 @@ import { specificationsKey, useSpecifications } from './queries'
 import type { Specification, SpecificationBasis, SpecificationRequest } from './types'
 import SelectInput from '../../components/SelectInput'
 import TemporarySpecifications from '../temporary-specs/TemporarySpecifications'
+import Button from '../../components/Button'
+import { useAuth } from '../auth/auth'
 
 type Form = { name: string; unit: string; basis: SpecificationBasis; min: string; max: string }
 
@@ -22,6 +24,7 @@ const toForm = (s: Specification): Form => ({
 })
 
 export default function ProductSpecifications({ productId }: { productId: string }) {
+  const { isHead } = useAuth()
   // null = formularz zamknięty, 'new' = dodawanie, inaczej id edytowanej normy
   const [editing, setEditing] = useState<string | 'new' | null>(null)
   const [form, setForm] = useState<Form>(emptyForm)
@@ -95,10 +98,10 @@ export default function ProductSpecifications({ productId }: { productId: string
       <div className="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-lift">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-base font-semibold">Specifications</h2>
-          {editing === null && (
-            <button type="button" onClick={openNew} className="rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white">
+          {isHead && editing === null && (
+            <Button type="button" onClick={openNew}>
               Add specification
-            </button>
+            </Button>
           )}
         </div>
 
@@ -135,16 +138,12 @@ export default function ProductSpecifications({ productId }: { productId: string
               </div>
             </div>
             <div className="flex gap-2">
-              <button
-                type="submit"
-                disabled={saving}
-                className="rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
-              >
+              <Button type="submit" disabled={saving}>
                 {saving ? 'Saving…' : 'Save'}
-              </button>
-              <button type="button" onClick={() => setEditing(null)} className="rounded-xl px-4 py-2 text-sm text-muted">
+              </Button>
+              <Button variant="ghost" type="button" onClick={() => setEditing(null)}>
                 Cancel
-              </button>
+              </Button>
             </div>
           </form>
         )}
@@ -179,12 +178,16 @@ export default function ProductSpecifications({ productId }: { productId: string
                       </span>
                     </td>
                     <td className="space-x-3 py-2.5 text-right text-xs">
-                      <button type="button" onClick={() => openEdit(s)} className="text-muted">
-                        Edit
-                      </button>
-                      <button type="button" onClick={() => toggleActive(s)} className="text-muted">
-                        {s.isActive ? 'Deactivate' : 'Activate'}
-                      </button>
+                      {isHead && (
+                        <>
+                          <Button variant="link" type="button" onClick={() => openEdit(s)}>
+                            Edit
+                          </Button>
+                          <Button variant="link" type="button" onClick={() => toggleActive(s)}>
+                            {s.isActive ? 'Deactivate' : 'Activate'}
+                          </Button>
+                        </>
+                      )}
                     </td>
                   </tr>
                 ))}

@@ -4,11 +4,14 @@ import { api } from '../../lib/api'
 import { productPhotosKey, useProductPhotos } from './queries'
 import type { ProductPhoto } from './types'
 import AuthImage from '../../components/AuthImage'
+import Button from '../../components/Button'
+import { useAuth } from '../auth/auth'
 
 // Limit z backendu (ProductPhotoService.MaxPhotosPerProduct), tu tylko do wylaczenia przycisku dodawania.
 const MAX_PHOTOS = 10
 
 export default function ProductPhotos({ productId }: { productId: string }) {
+  const { isHead } = useAuth()
   const [actionError, setActionError] = useState<string | null>(null)
   const [preview, setPreview] = useState<ProductPhoto | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
@@ -68,14 +71,16 @@ export default function ProductPhotos({ productId }: { productId: string }) {
         <p className="flex-1 text-xs text-muted">
           JPEG, PNG or WebP, up to 5 MB each, up to {MAX_PHOTOS} photos. {photos.length} / {MAX_PHOTOS}
         </p>
-        <label
-          className={`rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white ${
-            uploading || photos.length >= MAX_PHOTOS ? 'pointer-events-none opacity-60' : 'cursor-pointer'
-          }`}
-        >
-          {uploading ? 'Uploading…' : 'Add photos'}
-          <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={upload} className="hidden" />
-        </label>
+        {isHead && (
+          <label
+            className={`rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white ${
+              uploading || photos.length >= MAX_PHOTOS ? 'pointer-events-none opacity-60' : 'cursor-pointer'
+            }`}
+          >
+            {uploading ? 'Uploading…' : 'Add photos'}
+            <input type="file" multiple accept="image/jpeg,image/png,image/webp" onChange={upload} className="hidden" />
+          </label>
+        )}
       </div>
 
       {error && <p className="text-sm text-bad">{error}</p>}
@@ -93,20 +98,21 @@ export default function ProductPhotos({ productId }: { productId: string }) {
                   className="aspect-square w-full rounded-xl border border-line object-contain"
                 />
               </button>
-              {confirmDeleteId === photo.id ? (
+              {isHead &&
+                (confirmDeleteId === photo.id ? (
                 <div className="flex items-center gap-2 text-xs">
-                  <button type="button" onClick={() => remove(photo)} className="font-medium text-bad">
+                  <Button variant="danger" type="button" onClick={() => remove(photo)}>
                     Delete
-                  </button>
-                  <button type="button" onClick={() => setConfirmDeleteId(null)} className="text-muted">
+                  </Button>
+                  <Button variant="link" type="button" onClick={() => setConfirmDeleteId(null)}>
                     Cancel
-                  </button>
+                  </Button>
                 </div>
               ) : (
-                <button type="button" onClick={() => setConfirmDeleteId(photo.id)} className="text-xs text-muted">
+                <Button variant="link" className="text-xs" type="button" onClick={() => setConfirmDeleteId(photo.id)}>
                   Remove
-                </button>
-              )}
+                </Button>
+              ))}
             </li>
           ))}
         </ul>

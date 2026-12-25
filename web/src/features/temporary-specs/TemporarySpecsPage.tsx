@@ -9,6 +9,7 @@ import { useProducts, useSpecifications } from '../products/queries'
 import { endedLabels, formatDate } from './endedLabels'
 import { temporarySpecsKey, useTemporarySpecs } from './queries'
 import type { TemporarySpecification } from './types'
+import Button from '../../components/Button'
 
 export default function TemporarySpecsPage() {
   const [includeEnded, setIncludeEnded] = useState(false)
@@ -109,17 +110,17 @@ export default function TemporarySpecsPage() {
                   {t.isCurrent &&
                     (confirmEndId === t.id ? (
                       <span className="space-x-3">
-                        <button type="button" onClick={() => end(t)} className="font-medium text-bad">
+                        <Button variant="danger" type="button" onClick={() => end(t)}>
                           End now
-                        </button>
-                        <button type="button" onClick={() => setConfirmEndId(null)} className="text-muted">
+                        </Button>
+                        <Button variant="link" type="button" onClick={() => setConfirmEndId(null)}>
                           Cancel
-                        </button>
+                        </Button>
                       </span>
                     ) : (
-                      <button type="button" onClick={() => setConfirmEndId(t.id)} className="text-muted">
+                      <Button variant="link" type="button" onClick={() => setConfirmEndId(t.id)}>
                         End
-                      </button>
+                      </Button>
                     ))}
                 </td>
               </tr>

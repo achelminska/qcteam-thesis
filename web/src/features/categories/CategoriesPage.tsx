@@ -4,6 +4,7 @@ import { api } from '../../lib/api'
 import SelectInput from '../../components/SelectInput'
 import { categoriesKey, useCategories } from './queries'
 import type { Category, CategoryRequest } from './types'
+import Button from '../../components/Button'
 
 type Form = { name: string; parentId: string }
 
@@ -93,9 +94,9 @@ export default function CategoriesPage() {
       <div className="flex items-center justify-between gap-3">
         <h1>Categories</h1>
         {editing === null && (
-          <button type="button" onClick={openNew} className="rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white">
+          <Button type="button" onClick={openNew}>
             New category
-          </button>
+          </Button>
         )}
       </div>
 
@@ -119,16 +120,12 @@ export default function CategoriesPage() {
             </label>
           </div>
           <div className="flex gap-2">
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
-            >
+            <Button type="submit" disabled={saving}>
               {saving ? 'Saving…' : 'Save'}
-            </button>
-            <button type="button" onClick={() => setEditing(null)} className="rounded-xl px-4 py-2 text-sm text-muted">
+            </Button>
+            <Button variant="ghost" type="button" onClick={() => setEditing(null)}>
               Cancel
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -161,12 +158,12 @@ export default function CategoriesPage() {
                   </span>
                 </td>
                 <td className="space-x-3 px-4 py-3 text-right text-xs">
-                  <button type="button" onClick={() => openEdit(c)} className="text-muted">
+                  <Button variant="link" type="button" onClick={() => openEdit(c)}>
                     Edit
-                  </button>
-                  <button type="button" onClick={() => toggleActive(c)} className="text-muted">
+                  </Button>
+                  <Button variant="link" type="button" onClick={() => toggleActive(c)}>
                     {c.isActive ? 'Deactivate' : 'Activate'}
-                  </button>
+                  </Button>
                 </td>
               </tr>
             ))}

@@ -8,6 +8,7 @@ import { toNumberOrNull } from '../../lib/limits'
 import { useProducts } from '../products/queries'
 import { defectTypesKey, useDefectTypes } from './queries'
 import type { DefectType, DefectTypeRequest } from './types'
+import Button from '../../components/Button'
 
 type Scope = 'all' | 'category' | 'product'
 type Form = { name: string; parentId: string; tolerance: string; scope: Scope; categoryId: string; productId: string }
@@ -136,9 +137,9 @@ export default function DefectTypesPage() {
       <div className="flex items-center justify-between gap-3">
         <h1>Problem types</h1>
         {editing === null && (
-          <button type="button" onClick={openNew} className="rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white">
+          <Button type="button" onClick={openNew}>
             New problem type
-          </button>
+          </Button>
         )}
       </div>
 
@@ -208,16 +209,12 @@ export default function DefectTypesPage() {
             )}
           </div>
           <div className="flex gap-2">
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
-            >
+            <Button type="submit" disabled={saving}>
               {saving ? 'Saving…' : 'Save'}
-            </button>
-            <button type="button" onClick={() => setEditing(null)} className="rounded-xl px-4 py-2 text-sm text-muted">
+            </Button>
+            <Button variant="ghost" type="button" onClick={() => setEditing(null)}>
               Cancel
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -259,12 +256,12 @@ export default function DefectTypesPage() {
                   </span>
                 </td>
                 <td className="space-x-3 px-4 py-3 text-right text-xs">
-                  <button type="button" onClick={() => openEdit(d)} className="text-muted">
+                  <Button variant="link" type="button" onClick={() => openEdit(d)}>
                     Edit
-                  </button>
-                  <button type="button" onClick={() => toggleActive(d)} className="text-muted">
+                  </Button>
+                  <Button variant="link" type="button" onClick={() => toggleActive(d)}>
                     {d.isActive ? 'Deactivate' : 'Activate'}
-                  </button>
+                  </Button>
                 </td>
               </tr>
             ))}

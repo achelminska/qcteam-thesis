@@ -5,8 +5,11 @@ import { useSuppliers } from '../suppliers/queries'
 import { productSuppliersKey, useProductSuppliers } from './queries'
 import type { ProductSupplier } from './types'
 import SelectInput from '../../components/SelectInput'
+import Button from '../../components/Button'
+import { useAuth } from '../auth/auth'
 
 export default function ProductSuppliers({ productId }: { productId: string }) {
+  const { isHead } = useAuth()
   const [selectedId, setSelectedId] = useState('')
   const [actionError, setActionError] = useState<string | null>(null)
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null)
@@ -64,29 +67,26 @@ export default function ProductSuppliers({ productId }: { productId: string }) {
 
   return (
     <div className="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-lift">
-      <div className="flex flex-wrap items-center gap-3">
-        <SelectInput
-          value={selectedId}
-          onChange={(e) => setSelectedId(e.target.value)}
-          className="w-72 max-w-full"
-          aria-label="Supplier"
-        >
-          <option value="">Select a supplier</option>
-          {available.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </SelectInput>
-        <button
-          type="button"
-          onClick={add}
-          disabled={!selectedId || busy}
-          className="rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
-        >
-          Add supplier
-        </button>
-      </div>
+      {isHead && (
+        <div className="flex flex-wrap items-center gap-3">
+          <SelectInput
+            value={selectedId}
+            onChange={(e) => setSelectedId(e.target.value)}
+            className="w-72 max-w-full"
+            aria-label="Supplier"
+          >
+            <option value="">Select a supplier</option>
+            {available.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
+              </option>
+            ))}
+          </SelectInput>
+          <Button type="button" onClick={add} disabled={!selectedId || busy}>
+            Add supplier
+          </Button>
+        </div>
+      )}
 
       {error && <p className="text-sm text-bad">{error}</p>}
 
@@ -100,20 +100,21 @@ export default function ProductSuppliers({ productId }: { productId: string }) {
               {!link.supplierIsActive && (
                 <span className="rounded-full bg-bg px-2 py-0.5 text-[11px] text-muted">Inactive</span>
               )}
-              {confirmRemoveId === link.id ? (
+              {isHead &&
+                (confirmRemoveId === link.id ? (
                 <span className="flex items-center gap-2 text-xs">
-                  <button type="button" onClick={() => remove(link)} className="font-medium text-bad">
+                  <Button variant="danger" type="button" onClick={() => remove(link)}>
                     Remove
-                  </button>
-                  <button type="button" onClick={() => setConfirmRemoveId(null)} className="text-muted">
+                  </Button>
+                  <Button variant="link" type="button" onClick={() => setConfirmRemoveId(null)}>
                     Cancel
-                  </button>
+                  </Button>
                 </span>
               ) : (
-                <button type="button" onClick={() => setConfirmRemoveId(link.id)} className="text-xs text-muted">
+                <Button variant="link" className="text-xs" type="button" onClick={() => setConfirmRemoveId(link.id)}>
                   Remove
-                </button>
-              )}
+                </Button>
+              ))}
             </li>
           ))}
         </ul>

@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { dictionariesKey, useDictionaries, useDictionaryItems } from './queries'
 import type { Dictionary, DictionaryItem } from './types'
+import Button from '../../components/Button'
 
 const statusChip = (isActive: boolean) => (
   <span className={`rounded-full px-2 py-0.5 text-[11px] ${isActive ? 'bg-ok-soft text-ok' : 'bg-bg text-muted'}`}>
@@ -155,9 +156,9 @@ export default function DictionariesPage() {
           <div className="flex items-center justify-between gap-3">
             <h2 className="font-medium">Dictionaries</h2>
             {editingDictionary === null && (
-              <button type="button" onClick={openNewDictionary} className="rounded-xl bg-ink px-3 py-1.5 text-sm font-medium text-white">
+              <Button type="button" onClick={openNewDictionary}>
                 New dictionary
-              </button>
+              </Button>
             )}
           </div>
 
@@ -170,12 +171,12 @@ export default function DictionariesPage() {
                 className="min-w-0 flex-1"
                 required
               />
-              <button type="submit" disabled={saving} className="rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white disabled:opacity-60">
+              <Button type="submit" disabled={saving}>
                 {saving ? 'Saving…' : 'Save'}
-              </button>
-              <button type="button" onClick={() => setEditingDictionary(null)} className="rounded-xl px-3 py-2 text-sm text-muted">
+              </Button>
+              <Button variant="ghost" type="button" onClick={() => setEditingDictionary(null)}>
                 Cancel
-              </button>
+              </Button>
             </form>
           )}
 
@@ -190,12 +191,12 @@ export default function DictionariesPage() {
                 </button>
                 {statusChip(d.isActive)}
                 <span className="space-x-3 text-xs">
-                  <button type="button" onClick={() => openEditDictionary(d)} className="text-muted">
+                  <Button variant="link" type="button" onClick={() => openEditDictionary(d)}>
                     Edit
-                  </button>
-                  <button type="button" onClick={() => toggleDictionary(d)} className="text-muted">
+                  </Button>
+                  <Button variant="link" type="button" onClick={() => toggleDictionary(d)}>
                     {d.isActive ? 'Deactivate' : 'Activate'}
-                  </button>
+                  </Button>
                 </span>
               </li>
             ))}
@@ -210,9 +211,9 @@ export default function DictionariesPage() {
               <div className="flex items-center justify-between gap-3">
                 <h2 className="font-medium">{selected.name}</h2>
                 {editingItem === null && selected.isActive && (
-                  <button type="button" onClick={openNewItem} className="rounded-xl bg-ink px-3 py-1.5 text-sm font-medium text-white">
+                  <Button type="button" onClick={openNewItem}>
                     New item
-                  </button>
+                  </Button>
                 )}
               </div>
 
@@ -225,12 +226,12 @@ export default function DictionariesPage() {
                     className="min-w-0 flex-1"
                     required
                   />
-                  <button type="submit" disabled={saving} className="rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white disabled:opacity-60">
+                  <Button type="submit" disabled={saving}>
                     {saving ? 'Saving…' : 'Save'}
-                  </button>
-                  <button type="button" onClick={() => setEditingItem(null)} className="rounded-xl px-3 py-2 text-sm text-muted">
+                  </Button>
+                  <Button variant="ghost" type="button" onClick={() => setEditingItem(null)}>
                     Cancel
-                  </button>
+                  </Button>
                 </form>
               )}
 
@@ -240,12 +241,12 @@ export default function DictionariesPage() {
                     <span className="min-w-0 flex-1 truncate">{item.value}</span>
                     {statusChip(item.isActive)}
                     <span className="space-x-3 text-xs">
-                      <button type="button" onClick={() => openEditItem(item)} className="text-muted">
+                      <Button variant="link" type="button" onClick={() => openEditItem(item)}>
                         Edit
-                      </button>
-                      <button type="button" onClick={() => toggleItem(item)} className="text-muted">
+                      </Button>
+                      <Button variant="link" type="button" onClick={() => toggleItem(item)}>
                         {item.isActive ? 'Deactivate' : 'Activate'}
-                      </button>
+                      </Button>
                     </span>
                   </li>
                 ))}

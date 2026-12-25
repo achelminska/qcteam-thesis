@@ -7,12 +7,15 @@ import { temporarySpecsKey, useTemporarySpecs } from './queries'
 import type { Specification } from '../products/types'
 import type { TemporarySpecification } from './types'
 import SelectInput from '../../components/SelectInput'
+import Button from '../../components/Button'
+import { useAuth } from '../auth/auth'
 
 type Form = { specificationId: string; specName: string; unit: string; min: string; max: string; note: string; expiresAt: string }
 
 const emptyForm: Form = { specificationId: '', specName: '', unit: '', min: '', max: '', note: '', expiresAt: '' }
 
 export default function TemporarySpecifications({ productId, specs }: { productId: string; specs: Specification[] }) {
+  const { isHead } = useAuth()
   const [adding, setAdding] = useState(false)
   const [form, setForm] = useState<Form>(emptyForm)
   const [actionError, setActionError] = useState<string | null>(null)
@@ -84,17 +87,16 @@ export default function TemporarySpecifications({ productId, specs }: { productI
     <div className="space-y-4 rounded-2xl border border-line bg-surface p-5 shadow-lift">
       <div className="flex items-center justify-between gap-3">
         <h2 className="text-base font-semibold">Temporary specifications</h2>
-        {!adding && (
-          <button
+        {isHead && !adding && (
+          <Button
             type="button"
             onClick={() => {
               setAdding(true)
               setActionError(null)
             }}
-            className="rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white"
           >
             Add temporary specification
-          </button>
+          </Button>
         )}
       </div>
 
@@ -148,16 +150,12 @@ export default function TemporarySpecifications({ productId, specs }: { productI
             </label>
           </div>
           <div className="flex gap-2">
-            <button
-              type="submit"
-              disabled={saving}
-              className="rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white disabled:opacity-60"
-            >
+            <Button type="submit" disabled={saving}>
               {saving ? 'Saving…' : 'Save'}
-            </button>
-            <button type="button" onClick={() => setAdding(false)} className="rounded-xl px-4 py-2 text-sm text-muted">
+            </Button>
+            <Button variant="ghost" type="button" onClick={() => setAdding(false)}>
               Cancel
-            </button>
+            </Button>
           </div>
         </form>
       )}
@@ -179,20 +177,21 @@ export default function TemporarySpecifications({ productId, specs }: { productI
                   {t.isCurrent ? 'Current' : t.endedHow ? endedLabels[t.endedHow] : 'Ended'}
                 </span>
                 <span className="flex-1" />
-                {t.isCurrent &&
+                {isHead &&
+                  t.isCurrent &&
                   (confirmEndId === t.id ? (
                     <span className="flex items-center gap-2 text-xs">
-                      <button type="button" onClick={() => end(t)} className="font-medium text-bad">
+                      <Button variant="danger" type="button" onClick={() => end(t)}>
                         End now
-                      </button>
-                      <button type="button" onClick={() => setConfirmEndId(null)} className="text-muted">
+                      </Button>
+                      <Button variant="link" type="button" onClick={() => setConfirmEndId(null)}>
                         Cancel
-                      </button>
+                      </Button>
                     </span>
                   ) : (
-                    <button type="button" onClick={() => setConfirmEndId(t.id)} className="text-xs text-muted">
+                    <Button variant="link" className="text-xs" type="button" onClick={() => setConfirmEndId(t.id)}>
                       End
-                    </button>
+                    </Button>
                   ))}
               </div>
               <p className="text-xs text-muted">

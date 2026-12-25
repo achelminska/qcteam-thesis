@@ -4,8 +4,10 @@ import { categoryLabel } from '../categories/categories'
 import { useCategories } from '../categories/queries'
 import { useDebouncedValue } from '../../lib/useDebouncedValue'
 import { useProducts } from './queries'
+import { useAuth } from '../auth/auth'
 
 export default function ProductsPage() {
+  const { isHead } = useAuth()
   const [search, setSearch] = useState('')
   const [includeInactive, setIncludeInactive] = useState(false)
   const navigate = useNavigate()
@@ -30,9 +32,11 @@ export default function ProductsPage() {
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <h1>Products</h1>
-        <Link to="/products/new" className="rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white">
-          New product
-        </Link>
+        {isHead && (
+          <Link to="/products/new" className="rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white">
+            New product
+          </Link>
+        )}
       </div>
 
       <div className="flex flex-wrap items-center gap-4">
