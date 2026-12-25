@@ -1,4 +1,5 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../../lib/api'
 import ProductPhotos from './ProductPhotos'
@@ -6,7 +7,8 @@ import ProductSpecifications from './ProductSpecifications'
 import ProductSuppliers from './ProductSuppliers'
 import SelectInput from '../../components/SelectInput'
 import { categoryLabel } from '../categories/categories'
-import type { Category } from '../categories/types'
+import { useCategories } from '../categories/queries'
+import { productKey, productsKey, useProduct } from './queries'
 import type { Product, ProductRequest } from './types'
 
 // Pola formularza trzymamy jako tekst, bo tak działają inputy. Na liczby zamieniamy dopiero przy wysyłce.
@@ -69,41 +71,53 @@ const toRequest = (f: Form): ProductRequest => ({
 export default function ProductPage() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const isNew = id === undefined
 
-  const [product, setProduct] = useState<Product | null>(null)
-  const [categories, setCategories] = useState<Category[]>([])
-  const [form, setForm] = useState<Form>(emptyForm)
-  const [loading, setLoading] = useState(!isNew)
-  const [saving, setSaving] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  // Trzymamy tylko to, co użytkownik zmienił w formularzu. Dopóki nic nie zmienił (null), pola pokazują produkt z serwera.
+  const [edits, setEdits] = useState<Form | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
   const [tab, setTab] = useState<'profile' | 'photos' | 'suppliers' | 'specifications'>('profile')
 
   // Kategorie (do listy wyboru) i, przy edycji, sam produkt.
-  useEffect(() => {
-    const controller = new AbortController()
-    const load = async () => {
-      try {
-        setCategories(await api<Category[]>('/categories?includeInactive=true', { signal: controller.signal }))
-        if (id) {
-          const loaded = await api<Product>(`/products/${id}`, { signal: controller.signal })
-          setProduct(loaded)
-          setForm(toForm(loaded))
-        }
-      } catch (e) {
-        if (controller.signal.aborted) return
-        setError(e instanceof Error ? e.message : 'Could not load the product.')
-      } finally {
-        if (!controller.signal.aborted) setLoading(false)
-      }
-    }
-    load()
-    return () => controller.abort()
-  }, [id])
+  const categoriesQuery = useCategories(true)
+  const productQuery = useProduct(id)
+  const categories = categoriesQuery.data ?? []
+  const product = productQuery.data ?? null
+  const form = edits ?? (product ? toForm(product) : emptyForm)
+  const loading = productQuery.isLoading || categoriesQuery.isPending
+  const error = actionError ?? productQuery.error?.message ?? categoriesQuery.error?.message ?? null
+
+  // Po zapisie lub zmianie statusu odświeżamy produkty: listę, szczegóły, zdjęcia i dostawców naraz.
+  const refreshProducts = () => queryClient.invalidateQueries({ queryKey: productsKey })
+
+  const saveProduct = useMutation({
+    mutationFn: (body: ProductRequest) =>
+      isNew
+        ? api<Product>('/products', { method: 'POST', body: JSON.stringify(body) })
+        : api<Product>(`/products/${id}`, { method: 'PUT', body: JSON.stringify(body) }),
+    onSuccess: (savedProduct) => {
+      // Zapisana wersja trafia od razu do cache, a formularz wraca do wartości z serwera.
+      queryClient.setQueryData(productKey(savedProduct.id), savedProduct)
+      setEdits(null)
+      if (isNew) navigate(`/products/${savedProduct.id}`, { replace: true })
+      else setSaved(true)
+      return refreshProducts()
+    },
+    onError: (e) => setActionError(e.message),
+  })
+  const saving = saveProduct.isPending
+
+  const changeStatus = useMutation({
+    mutationFn: (target: Product) =>
+      api(`/products/${target.id}`, { method: 'PATCH', body: JSON.stringify({ isActive: !target.isActive }) }),
+    onSuccess: refreshProducts,
+    onError: (e) => setActionError(e.message),
+  })
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => {
-    setForm((current) => ({ ...current, [key]: value }))
+    setEdits({ ...form, [key]: value })
     setSaved(false)
   }
 
@@ -113,37 +127,16 @@ export default function ProductPage() {
     .map((c) => ({ id: c.id, label: categoryLabel(categories, c) }))
     .sort((a, b) => a.label.localeCompare(b.label))
 
-  const save = async (event: FormEvent) => {
+  const save = (event: FormEvent) => {
     event.preventDefault()
-    setSaving(true)
-    setError(null)
-    try {
-      const body = JSON.stringify(toRequest(form))
-      if (isNew) {
-        const created = await api<Product>('/products', { method: 'POST', body })
-        navigate(`/products/${created.id}`, { replace: true })
-      } else {
-        const updated = await api<Product>(`/products/${id}`, { method: 'PUT', body })
-        setProduct(updated)
-        setForm(toForm(updated))
-        setSaved(true)
-      }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save the product.')
-    } finally {
-      setSaving(false)
-    }
+    setActionError(null)
+    saveProduct.mutate(toRequest(form))
   }
 
-  const toggleActive = async () => {
+  const toggleActive = () => {
     if (!product) return
-    setError(null)
-    try {
-      await api(`/products/${product.id}`, { method: 'PATCH', body: JSON.stringify({ isActive: !product.isActive }) })
-      setProduct(await api<Product>(`/products/${product.id}`))
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not change the status.')
-    }
+    setActionError(null)
+    changeStatus.mutate(product)
   }
 
   if (loading) return <p className="text-sm text-muted">Loading…</p>

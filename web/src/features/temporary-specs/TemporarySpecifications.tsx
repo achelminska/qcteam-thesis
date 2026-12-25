@@ -1,7 +1,9 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { formatLimits, toNumberOrNull } from '../../lib/limits'
 import { endedLabels, formatDate } from './endedLabels'
+import { temporarySpecsKey, useTemporarySpecs } from './queries'
 import type { Specification } from '../products/types'
 import type { TemporarySpecification } from './types'
 import SelectInput from '../../components/SelectInput'
@@ -11,30 +13,38 @@ type Form = { specificationId: string; specName: string; unit: string; min: stri
 const emptyForm: Form = { specificationId: '', specName: '', unit: '', min: '', max: '', note: '', expiresAt: '' }
 
 export default function TemporarySpecifications({ productId, specs }: { productId: string; specs: Specification[] }) {
-  const [items, setItems] = useState<TemporarySpecification[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   const [adding, setAdding] = useState(false)
   const [form, setForm] = useState<Form>(emptyForm)
-  const [saving, setSaving] = useState(false)
+  const [actionError, setActionError] = useState<string | null>(null)
   const [confirmEndId, setConfirmEndId] = useState<string | null>(null)
+  const queryClient = useQueryClient()
 
-  const load = async (signal?: AbortSignal) => {
-    setItems(await api<TemporarySpecification[]>(`/temporary-specifications?productId=${productId}&includeEnded=true`, { signal }))
-  }
+  const itemsQuery = useTemporarySpecs({ productId, includeEnded: true })
+  const items = itemsQuery.data ?? []
+  const loading = itemsQuery.isPending
+  const error = actionError ?? itemsQuery.error?.message ?? null
 
-  useEffect(() => {
-    const controller = new AbortController()
-    load(controller.signal)
-      .catch((e) => {
-        if (!controller.signal.aborted) setError(e instanceof Error ? e.message : 'Could not load temporary specifications.')
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false)
-      })
-    return () => controller.abort()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [productId])
+  const refreshItems = () => queryClient.invalidateQueries({ queryKey: temporarySpecsKey })
+
+  const addItem = useMutation({
+    mutationFn: (body: object) => api('/temporary-specifications', { method: 'POST', body: JSON.stringify(body) }),
+    onSuccess: () => {
+      setAdding(false)
+      setForm(emptyForm)
+      return refreshItems()
+    },
+    onError: (e) => setActionError(e.message),
+  })
+  const saving = addItem.isPending
+
+  const endItem = useMutation({
+    mutationFn: (item: TemporarySpecification) => api(`/temporary-specifications/${item.id}/end`, { method: 'POST' }),
+    onSuccess: () => {
+      setConfirmEndId(null)
+      return refreshItems()
+    },
+    onError: (e) => setActionError(e.message),
+  })
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((current) => ({ ...current, [key]: value }))
 
@@ -47,44 +57,25 @@ export default function TemporarySpecifications({ productId, specs }: { productI
   const nameOf = (t: TemporarySpecification) =>
     t.specName ?? specs.find((s) => s.id === t.specificationId)?.name ?? 'Specification'
 
-  const save = async (event: FormEvent) => {
+  const save = (event: FormEvent) => {
     event.preventDefault()
-    setSaving(true)
-    setError(null)
-    try {
-      await api('/temporary-specifications', {
-        method: 'POST',
-        body: JSON.stringify({
-          specificationId: form.specificationId || null,
-          specName: form.specificationId ? null : form.specName.trim() || null,
-          productId,
-          categoryId: null,
-          min: toNumberOrNull(form.min),
-          max: toNumberOrNull(form.max),
-          unit: form.unit.trim(),
-          note: form.note.trim() || null,
-          expiresAt: new Date(form.expiresAt).toISOString(),
-        }),
-      })
-      await load()
-      setAdding(false)
-      setForm(emptyForm)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save the temporary specification.')
-    } finally {
-      setSaving(false)
-    }
+    setActionError(null)
+    addItem.mutate({
+      specificationId: form.specificationId || null,
+      specName: form.specificationId ? null : form.specName.trim() || null,
+      productId,
+      categoryId: null,
+      min: toNumberOrNull(form.min),
+      max: toNumberOrNull(form.max),
+      unit: form.unit.trim(),
+      note: form.note.trim() || null,
+      expiresAt: new Date(form.expiresAt).toISOString(),
+    })
   }
 
-  const end = async (item: TemporarySpecification) => {
-    setError(null)
-    try {
-      await api(`/temporary-specifications/${item.id}/end`, { method: 'POST' })
-      await load()
-      setConfirmEndId(null)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not end the temporary specification.')
-    }
+  const end = (item: TemporarySpecification) => {
+    setActionError(null)
+    endItem.mutate(item)
   }
 
   if (loading) return <p className="text-sm text-muted">Loading…</p>
@@ -98,7 +89,7 @@ export default function TemporarySpecifications({ productId, specs }: { productI
             type="button"
             onClick={() => {
               setAdding(true)
-              setError(null)
+              setActionError(null)
             }}
             className="rounded-xl bg-ink px-4 py-2 text-sm font-medium text-white"
           >

@@ -1,6 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import SelectInput from '../../components/SelectInput'
+import { categoriesKey, useCategories } from './queries'
 import type { Category, CategoryRequest } from './types'
 
 type Form = { name: string; parentId: string }
@@ -11,29 +13,40 @@ const toForm = (c: Category): Form => ({ name: c.name, parentId: c.parentId ?? '
 
 export default function CategoriesPage() {
   const [includeInactive, setIncludeInactive] = useState(false)
-  const [categories, setCategories] = useState<Category[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   // null = formularz zamknięty, 'new' = dodawanie, inaczej id edytowanej kategorii
   const [editing, setEditing] = useState<string | 'new' | null>(null)
   const [form, setForm] = useState<Form>(emptyForm)
-  const [saving, setSaving] = useState(false)
-  // Zmiana tej liczby wymusza ponowne pobranie listy po zapisie lub zmianie statusu.
-  const [reloadKey, setReloadKey] = useState(0)
+  // Błąd ostatniego zapisu lub zmiany statusu; błąd pobierania listy bierzemy z samego zapytania.
+  const [actionError, setActionError] = useState<string | null>(null)
+  const queryClient = useQueryClient()
 
-  useEffect(() => {
-    const controller = new AbortController()
-    setLoading(true)
-    api<Category[]>(`/categories?includeInactive=${includeInactive}`, { signal: controller.signal })
-      .then(setCategories)
-      .catch((e) => {
-        if (!controller.signal.aborted) setError(e instanceof Error ? e.message : 'Could not load categories.')
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false)
-      })
-    return () => controller.abort()
-  }, [includeInactive, reloadKey])
+  const categoriesQuery = useCategories(includeInactive)
+  const categories = categoriesQuery.data ?? []
+  const loading = categoriesQuery.isFetching
+  const error = actionError ?? categoriesQuery.error?.message ?? null
+
+  // Po zapisie lub zmianie statusu unieważniamy zapytania o kategorie, więc lista pobiera się sama.
+  const refreshCategories = () => queryClient.invalidateQueries({ queryKey: categoriesKey })
+
+  const saveCategory = useMutation({
+    mutationFn: (body: CategoryRequest) =>
+      editing === 'new'
+        ? api('/categories', { method: 'POST', body: JSON.stringify(body) })
+        : api(`/categories/${editing}`, { method: 'PUT', body: JSON.stringify(body) }),
+    onSuccess: () => {
+      setEditing(null)
+      return refreshCategories()
+    },
+    onError: (e) => setActionError(e.message),
+  })
+  const saving = saveCategory.isPending
+
+  const changeStatus = useMutation({
+    mutationFn: (category: Category) =>
+      api(`/categories/${category.id}`, { method: 'PATCH', body: JSON.stringify({ isActive: !category.isActive }) }),
+    onSuccess: refreshCategories,
+    onError: (e) => setActionError(e.message),
+  })
 
   // Drzewo na płasko: kategoria główna, a pod nią jej podkategorie (API zwraca je alfabetycznie).
   const roots = categories.filter((c) => c.parentId === null)
@@ -48,47 +61,31 @@ export default function CategoriesPage() {
   const openNew = () => {
     setForm(emptyForm)
     setEditing('new')
-    setError(null)
+    setActionError(null)
   }
 
   const openEdit = (category: Category) => {
     setForm(toForm(category))
     setEditing(category.id)
-    setError(null)
+    setActionError(null)
   }
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((current) => ({ ...current, [key]: value }))
 
-  const save = async (event: FormEvent) => {
+  const save = (event: FormEvent) => {
     event.preventDefault()
-    setSaving(true)
-    setError(null)
-    try {
-      const body: CategoryRequest = {
-        name: form.name.trim(),
-        parentId: form.parentId || null,
-        // Kolejność jest alfabetyczna, więc ręcznego porządku nie używamy (API nadal przyjmuje to pole).
-        sortOrder: 0,
-      }
-      if (editing === 'new') await api('/categories', { method: 'POST', body: JSON.stringify(body) })
-      else await api(`/categories/${editing}`, { method: 'PUT', body: JSON.stringify(body) })
-      setEditing(null)
-      setReloadKey((k) => k + 1)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save the category.')
-    } finally {
-      setSaving(false)
-    }
+    setActionError(null)
+    saveCategory.mutate({
+      name: form.name.trim(),
+      parentId: form.parentId || null,
+      // Kolejność jest alfabetyczna, więc ręcznego porządku nie używamy (API nadal przyjmuje to pole).
+      sortOrder: 0,
+    })
   }
 
-  const toggleActive = async (category: Category) => {
-    setError(null)
-    try {
-      await api(`/categories/${category.id}`, { method: 'PATCH', body: JSON.stringify({ isActive: !category.isActive }) })
-      setReloadKey((k) => k + 1)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not change the category status.')
-    }
+  const toggleActive = (category: Category) => {
+    setActionError(null)
+    changeStatus.mutate(category)
   }
 
   return (

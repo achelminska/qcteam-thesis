@@ -1,72 +1,63 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
+import { useSuppliers } from '../suppliers/queries'
+import { productSuppliersKey, useProductSuppliers } from './queries'
 import type { ProductSupplier } from './types'
-import type { Supplier } from '../suppliers/types'
 import SelectInput from '../../components/SelectInput'
 
 export default function ProductSuppliers({ productId }: { productId: string }) {
-  const [assigned, setAssigned] = useState<ProductSupplier[]>([])
-  const [suppliers, setSuppliers] = useState<Supplier[]>([])
   const [selectedId, setSelectedId] = useState('')
-  const [loading, setLoading] = useState(true)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null)
+  const queryClient = useQueryClient()
 
   const base = `/products/${productId}/suppliers`
 
   // Przypisani dostawcy produktu i lista aktywnych dostawców do wyboru.
-  useEffect(() => {
-    const controller = new AbortController()
-    Promise.all([
-      api<ProductSupplier[]>(base, { signal: controller.signal }),
-      api<Supplier[]>('/suppliers', { signal: controller.signal }),
-    ])
-      .then(([linked, all]) => {
-        setAssigned(linked)
-        setSuppliers(all)
-      })
-      .catch((e) => {
-        if (!controller.signal.aborted) setError(e instanceof Error ? e.message : 'Could not load suppliers.')
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false)
-      })
-    return () => controller.abort()
-  }, [base])
+  const assignedQuery = useProductSuppliers(productId)
+  const suppliersQuery = useSuppliers({ includeInactive: false })
+  const assigned = assignedQuery.data ?? []
+  const suppliers = suppliersQuery.data ?? []
+  const loading = assignedQuery.isPending || suppliersQuery.isPending
+  const error = actionError ?? assignedQuery.error?.message ?? suppliersQuery.error?.message ?? null
+
+  const refreshAssigned = () => queryClient.invalidateQueries({ queryKey: productSuppliersKey(productId) })
+
+  const addSupplier = useMutation({
+    mutationFn: (supplierId: string) =>
+      api<ProductSupplier>(base, { method: 'POST', body: JSON.stringify({ supplierId }) }),
+    onSuccess: () => {
+      setSelectedId('')
+      return refreshAssigned()
+    },
+    onError: (e) => setActionError(e.message),
+  })
+  const busy = addSupplier.isPending
+
+  const removeSupplier = useMutation({
+    mutationFn: (link: ProductSupplier) => api(`${base}/${link.supplierId}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      setConfirmRemoveId(null)
+      return refreshAssigned()
+    },
+    onError: (e) => setActionError(e.message),
+  })
 
   // Do wyboru tylko aktywni dostawcy, którzy nie są jeszcze przypisani.
   const available = suppliers
     .filter((s) => !assigned.some((a) => a.supplierId === s.id))
     .sort((a, b) => a.name.localeCompare(b.name))
 
-  const add = async () => {
+  const add = () => {
     if (!selectedId) return
-    setBusy(true)
-    setError(null)
-    try {
-      const created = await api<ProductSupplier>(base, {
-        method: 'POST',
-        body: JSON.stringify({ supplierId: selectedId }),
-      })
-      setAssigned((current) => [...current, created])
-      setSelectedId('')
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not add the supplier.')
-    } finally {
-      setBusy(false)
-    }
+    setActionError(null)
+    addSupplier.mutate(selectedId)
   }
 
-  const remove = async (link: ProductSupplier) => {
-    setError(null)
-    try {
-      await api(`${base}/${link.supplierId}`, { method: 'DELETE' })
-      setAssigned((current) => current.filter((a) => a.id !== link.id))
-      setConfirmRemoveId(null)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not remove the supplier.')
-    }
+  const remove = (link: ProductSupplier) => {
+    setActionError(null)
+    removeSupplier.mutate(link)
   }
 
   if (loading) return <p className="text-sm text-muted">Loading…</p>

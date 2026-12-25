@@ -1,6 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { formatLimits, toNumberOrNull } from '../../lib/limits'
+import { specificationsKey, useSpecifications } from './queries'
 import type { Specification, SpecificationBasis, SpecificationRequest } from './types'
 import SelectInput from '../../components/SelectInput'
 import TemporarySpecifications from '../temporary-specs/TemporarySpecifications'
@@ -20,78 +22,70 @@ const toForm = (s: Specification): Form => ({
 })
 
 export default function ProductSpecifications({ productId }: { productId: string }) {
-  const [specs, setSpecs] = useState<Specification[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   // null = formularz zamknięty, 'new' = dodawanie, inaczej id edytowanej normy
   const [editing, setEditing] = useState<string | 'new' | null>(null)
   const [form, setForm] = useState<Form>(emptyForm)
-  const [saving, setSaving] = useState(false)
+  const [actionError, setActionError] = useState<string | null>(null)
+  const queryClient = useQueryClient()
 
-  const load = async (signal?: AbortSignal) => {
-    setSpecs(await api<Specification[]>(`/specifications?productId=${productId}&includeInactive=true`, { signal }))
-  }
+  const specsQuery = useSpecifications(productId)
+  const specs = specsQuery.data ?? []
+  const loading = specsQuery.isPending
+  const error = actionError ?? specsQuery.error?.message ?? null
 
-  useEffect(() => {
-    const controller = new AbortController()
-    load(controller.signal)
-      .catch((e) => {
-        if (!controller.signal.aborted) setError(e instanceof Error ? e.message : 'Could not load specifications.')
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false)
-      })
-    return () => controller.abort()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [productId])
+  const refreshSpecs = () => queryClient.invalidateQueries({ queryKey: specificationsKey })
+
+  const saveSpec = useMutation({
+    mutationFn: (body: SpecificationRequest) =>
+      editing === 'new'
+        ? api('/specifications', { method: 'POST', body: JSON.stringify(body) })
+        : api(`/specifications/${editing}`, { method: 'PUT', body: JSON.stringify(body) }),
+    onSuccess: () => {
+      setEditing(null)
+      return refreshSpecs()
+    },
+    onError: (e) => setActionError(e.message),
+  })
+  const saving = saveSpec.isPending
+
+  const changeStatus = useMutation({
+    mutationFn: (spec: Specification) =>
+      api(`/specifications/${spec.id}`, { method: 'PATCH', body: JSON.stringify({ isActive: !spec.isActive }) }),
+    onSuccess: refreshSpecs,
+    onError: (e) => setActionError(e.message),
+  })
 
   const openNew = () => {
     setForm(emptyForm)
     setEditing('new')
-    setError(null)
+    setActionError(null)
   }
 
   const openEdit = (spec: Specification) => {
     setForm(toForm(spec))
     setEditing(spec.id)
-    setError(null)
+    setActionError(null)
   }
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((current) => ({ ...current, [key]: value }))
 
-  const save = async (event: FormEvent) => {
+  const save = (event: FormEvent) => {
     event.preventDefault()
-    setSaving(true)
-    setError(null)
-    try {
-      const body: SpecificationRequest = {
-        productId,
-        categoryId: null,
-        name: form.name.trim(),
-        unit: form.unit.trim(),
-        basis: form.basis,
-        min: toNumberOrNull(form.min),
-        max: toNumberOrNull(form.max),
-      }
-      if (editing === 'new') await api('/specifications', { method: 'POST', body: JSON.stringify(body) })
-      else await api(`/specifications/${editing}`, { method: 'PUT', body: JSON.stringify(body) })
-      await load()
-      setEditing(null)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save the specification.')
-    } finally {
-      setSaving(false)
-    }
+    setActionError(null)
+    saveSpec.mutate({
+      productId,
+      categoryId: null,
+      name: form.name.trim(),
+      unit: form.unit.trim(),
+      basis: form.basis,
+      min: toNumberOrNull(form.min),
+      max: toNumberOrNull(form.max),
+    })
   }
 
-  const toggleActive = async (spec: Specification) => {
-    setError(null)
-    try {
-      await api(`/specifications/${spec.id}`, { method: 'PATCH', body: JSON.stringify({ isActive: !spec.isActive }) })
-      await load()
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not change the specification status.')
-    }
+  const toggleActive = (spec: Specification) => {
+    setActionError(null)
+    changeStatus.mutate(spec)
   }
 
   if (loading) return <p className="text-sm text-muted">Loading…</p>

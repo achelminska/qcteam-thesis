@@ -1,5 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
+import { dictionariesKey, useDictionaries, useDictionaryItems } from './queries'
 import type { Dictionary, DictionaryItem } from './types'
 
 const statusChip = (isActive: boolean) => (
@@ -10,143 +12,131 @@ const statusChip = (isActive: boolean) => (
 
 export default function DictionariesPage() {
   const [includeInactive, setIncludeInactive] = useState(false)
-  const [dictionaries, setDictionaries] = useState<Dictionary[]>([])
-  const [items, setItems] = useState<DictionaryItem[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   // Formularz słownika: null = zamknięty, 'new' = dodawanie, inaczej id edytowanego słownika.
   const [editingDictionary, setEditingDictionary] = useState<string | 'new' | null>(null)
   const [dictionaryName, setDictionaryName] = useState('')
   // Formularz pozycji: tak samo, ale dotyczy wybranego słownika.
   const [editingItem, setEditingItem] = useState<string | 'new' | null>(null)
   const [itemValue, setItemValue] = useState('')
-  const [saving, setSaving] = useState(false)
-  // Zmiana tych liczb wymusza ponowne pobranie list po zapisie lub zmianie statusu.
-  const [dictionariesKey, setDictionariesKey] = useState(0)
-  const [itemsKey, setItemsKey] = useState(0)
+  // Błąd ostatniego zapisu lub zmiany statusu; błędy pobierania list bierzemy z samych zapytań.
+  const [actionError, setActionError] = useState<string | null>(null)
+  const queryClient = useQueryClient()
+
+  const dictionariesQuery = useDictionaries(includeInactive)
+  const itemsQuery = useDictionaryItems(selectedId, includeInactive)
+  const dictionaries = dictionariesQuery.data ?? []
+  const items = itemsQuery.data ?? []
+  const loading = dictionariesQuery.isFetching
+  const error = actionError ?? dictionariesQuery.error?.message ?? itemsQuery.error?.message ?? null
 
   const selected = dictionaries.find((d) => d.id === selectedId) ?? null
 
-  useEffect(() => {
-    const controller = new AbortController()
-    setLoading(true)
-    api<Dictionary[]>(`/dictionaries?includeInactive=${includeInactive}`, { signal: controller.signal })
-      .then(setDictionaries)
-      .catch((e) => {
-        if (!controller.signal.aborted) setError(e instanceof Error ? e.message : 'Could not load dictionaries.')
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false)
-      })
-    return () => controller.abort()
-  }, [includeInactive, dictionariesKey])
+  // Klucze słowników i pozycji mają wspólny początek, więc jedno unieważnienie odświeża oba.
+  const refreshDictionaries = () => queryClient.invalidateQueries({ queryKey: dictionariesKey })
 
-  useEffect(() => {
-    if (!selectedId) {
-      setItems([])
-      return
-    }
-    const controller = new AbortController()
-    api<DictionaryItem[]>(`/dictionaries/${selectedId}/items?includeInactive=${includeInactive}`, {
-      signal: controller.signal,
-    })
-      .then(setItems)
-      .catch((e) => {
-        if (!controller.signal.aborted) setError(e instanceof Error ? e.message : 'Could not load dictionary items.')
-      })
-    return () => controller.abort()
-  }, [selectedId, includeInactive, itemsKey])
+  const saveDictionary = useMutation({
+    mutationFn: async (name: string) => {
+      const body = JSON.stringify({ name })
+      if (editingDictionary !== 'new') {
+        await api(`/dictionaries/${editingDictionary}`, { method: 'PUT', body })
+        return null
+      }
+      return api<Dictionary>('/dictionaries', { method: 'POST', body })
+    },
+    onSuccess: (created) => {
+      // Nowy słownik od razu zaznaczamy.
+      if (created) setSelectedId(created.id)
+      setEditingDictionary(null)
+      return refreshDictionaries()
+    },
+    onError: (e) => setActionError(e.message),
+  })
+
+  const changeDictionaryStatus = useMutation({
+    mutationFn: (dictionary: Dictionary) =>
+      api(`/dictionaries/${dictionary.id}`, { method: 'PATCH', body: JSON.stringify({ isActive: !dictionary.isActive }) }),
+    onSuccess: refreshDictionaries,
+    onError: (e) => setActionError(e.message),
+  })
+
+  const saveItem = useMutation({
+    mutationFn: (value: string) => {
+      // Kolejność jest alfabetyczna, więc ręcznego porządku nie używamy (API nadal przyjmuje to pole).
+      const body = JSON.stringify({ value, sortOrder: 0 })
+      return editingItem === 'new'
+        ? api(`/dictionaries/${selectedId}/items`, { method: 'POST', body })
+        : api(`/dictionaries/${selectedId}/items/${editingItem}`, { method: 'PUT', body })
+    },
+    onSuccess: () => {
+      setEditingItem(null)
+      return refreshDictionaries()
+    },
+    onError: (e) => setActionError(e.message),
+  })
+
+  const changeItemStatus = useMutation({
+    mutationFn: (item: DictionaryItem) =>
+      api(`/dictionaries/${selectedId}/items/${item.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ isActive: !item.isActive }),
+      }),
+    onSuccess: refreshDictionaries,
+    onError: (e) => setActionError(e.message),
+  })
+
+  const saving = saveDictionary.isPending || saveItem.isPending
 
   const select = (id: string) => {
     setSelectedId(id)
     setEditingItem(null)
-    setError(null)
+    setActionError(null)
   }
 
   const openNewDictionary = () => {
     setDictionaryName('')
     setEditingDictionary('new')
-    setError(null)
+    setActionError(null)
   }
 
   const openEditDictionary = (dictionary: Dictionary) => {
     setDictionaryName(dictionary.name)
     setEditingDictionary(dictionary.id)
-    setError(null)
+    setActionError(null)
   }
 
-  const saveDictionary = async (event: FormEvent) => {
+  const saveDictionaryForm = (event: FormEvent) => {
     event.preventDefault()
-    setSaving(true)
-    setError(null)
-    try {
-      const body = JSON.stringify({ name: dictionaryName.trim() })
-      if (editingDictionary === 'new') {
-        const created = await api<Dictionary>('/dictionaries', { method: 'POST', body })
-        setSelectedId(created.id)
-      } else await api(`/dictionaries/${editingDictionary}`, { method: 'PUT', body })
-      setEditingDictionary(null)
-      setDictionariesKey((k) => k + 1)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save the dictionary.')
-    } finally {
-      setSaving(false)
-    }
+    setActionError(null)
+    saveDictionary.mutate(dictionaryName.trim())
   }
 
-  const toggleDictionary = async (dictionary: Dictionary) => {
-    setError(null)
-    try {
-      await api(`/dictionaries/${dictionary.id}`, { method: 'PATCH', body: JSON.stringify({ isActive: !dictionary.isActive }) })
-      setDictionariesKey((k) => k + 1)
-      setItemsKey((k) => k + 1)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not change the dictionary status.')
-    }
+  const toggleDictionary = (dictionary: Dictionary) => {
+    setActionError(null)
+    changeDictionaryStatus.mutate(dictionary)
   }
 
   const openNewItem = () => {
     setItemValue('')
     setEditingItem('new')
-    setError(null)
+    setActionError(null)
   }
 
   const openEditItem = (item: DictionaryItem) => {
     setItemValue(item.value)
     setEditingItem(item.id)
-    setError(null)
+    setActionError(null)
   }
 
-  const saveItem = async (event: FormEvent) => {
+  const saveItemForm = (event: FormEvent) => {
     event.preventDefault()
-    setSaving(true)
-    setError(null)
-    try {
-      // Kolejność jest alfabetyczna, więc ręcznego porządku nie używamy (API nadal przyjmuje to pole).
-      const body = JSON.stringify({ value: itemValue.trim(), sortOrder: 0 })
-      if (editingItem === 'new') await api(`/dictionaries/${selectedId}/items`, { method: 'POST', body })
-      else await api(`/dictionaries/${selectedId}/items/${editingItem}`, { method: 'PUT', body })
-      setEditingItem(null)
-      setItemsKey((k) => k + 1)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save the item.')
-    } finally {
-      setSaving(false)
-    }
+    setActionError(null)
+    saveItem.mutate(itemValue.trim())
   }
 
-  const toggleItem = async (item: DictionaryItem) => {
-    setError(null)
-    try {
-      await api(`/dictionaries/${selectedId}/items/${item.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ isActive: !item.isActive }),
-      })
-      setItemsKey((k) => k + 1)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not change the item status.')
-    }
+  const toggleItem = (item: DictionaryItem) => {
+    setActionError(null)
+    changeItemStatus.mutate(item)
   }
 
   return (
@@ -172,7 +162,7 @@ export default function DictionariesPage() {
           </div>
 
           {editingDictionary !== null && (
-            <form onSubmit={saveDictionary} className="flex flex-wrap gap-2">
+            <form onSubmit={saveDictionaryForm} className="flex flex-wrap gap-2">
               <input
                 value={dictionaryName}
                 onChange={(e) => setDictionaryName(e.target.value)}
@@ -227,7 +217,7 @@ export default function DictionariesPage() {
               </div>
 
               {editingItem !== null && (
-                <form onSubmit={saveItem} className="flex flex-wrap gap-2">
+                <form onSubmit={saveItemForm} className="flex flex-wrap gap-2">
                   <input
                     value={itemValue}
                     onChange={(e) => setItemValue(e.target.value)}

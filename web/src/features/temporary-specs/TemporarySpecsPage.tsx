@@ -1,58 +1,48 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { categoryLabel } from '../categories/categories'
+import { useCategories } from '../categories/queries'
 import { formatLimits } from '../../lib/limits'
+import { useProducts, useSpecifications } from '../products/queries'
 import { endedLabels, formatDate } from './endedLabels'
-import type { Category } from '../categories/types'
-import type { Product, Specification } from '../products/types'
+import { temporarySpecsKey, useTemporarySpecs } from './queries'
 import type { TemporarySpecification } from './types'
 
 export default function TemporarySpecsPage() {
   const [includeEnded, setIncludeEnded] = useState(false)
-  const [items, setItems] = useState<TemporarySpecification[]>([])
-  const [specs, setSpecs] = useState<Specification[]>([])
-  const [products, setProducts] = useState<Product[]>([])
-  const [categories, setCategories] = useState<Category[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   const [confirmEndId, setConfirmEndId] = useState<string | null>(null)
-  // Zmiana tej liczby wymusza ponowne pobranie listy po zakończeniu normy.
-  const [reloadKey, setReloadKey] = useState(0)
+  // Błąd ostatniego zakończenia normy; błędy pobierania list bierzemy z samych zapytań.
+  const [actionError, setActionError] = useState<string | null>(null)
+  const queryClient = useQueryClient()
 
   // Nazwy norm, produktów i kategorii potrzebne tylko do opisu wierszy.
-  useEffect(() => {
-    const controller = new AbortController()
-    const options = { signal: controller.signal }
-    Promise.all([
-      api<Specification[]>('/specifications?includeInactive=true', options),
-      api<Product[]>('/products?includeInactive=true', options),
-      api<Category[]>('/categories?includeInactive=true', options),
-    ])
-      .then(([loadedSpecs, loadedProducts, loadedCategories]) => {
-        setSpecs(loadedSpecs)
-        setProducts(loadedProducts)
-        setCategories(loadedCategories)
-      })
-      .catch((e) => {
-        if (!controller.signal.aborted) setError(e instanceof Error ? e.message : 'Could not load specifications, products and categories.')
-      })
-    return () => controller.abort()
-  }, [])
+  const specsQuery = useSpecifications()
+  const productsQuery = useProducts({ includeInactive: true })
+  const categoriesQuery = useCategories(true)
+  const itemsQuery = useTemporarySpecs({ includeEnded })
+  const specs = specsQuery.data ?? []
+  const products = productsQuery.data ?? []
+  const categories = categoriesQuery.data ?? []
+  const items = itemsQuery.data ?? []
+  const loading = itemsQuery.isFetching
+  const error =
+    actionError ??
+    itemsQuery.error?.message ??
+    specsQuery.error?.message ??
+    productsQuery.error?.message ??
+    categoriesQuery.error?.message ??
+    null
 
-  useEffect(() => {
-    const controller = new AbortController()
-    setLoading(true)
-    api<TemporarySpecification[]>(`/temporary-specifications?includeEnded=${includeEnded}`, { signal: controller.signal })
-      .then(setItems)
-      .catch((e) => {
-        if (!controller.signal.aborted) setError(e instanceof Error ? e.message : 'Could not load temporary specifications.')
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false)
-      })
-    return () => controller.abort()
-  }, [includeEnded, reloadKey])
+  const endItem = useMutation({
+    mutationFn: (item: TemporarySpecification) => api(`/temporary-specifications/${item.id}/end`, { method: 'POST' }),
+    onSuccess: () => {
+      setConfirmEndId(null)
+      return queryClient.invalidateQueries({ queryKey: temporarySpecsKey })
+    },
+    onError: (e) => setActionError(e.message),
+  })
 
   const nameOf = (t: TemporarySpecification) =>
     t.specName ?? specs.find((s) => s.id === t.specificationId)?.name ?? 'Specification'
@@ -70,15 +60,9 @@ export default function TemporarySpecsPage() {
     return <span className="text-muted">{category ? `Category: ${categoryLabel(categories, category)}` : 'Category'}</span>
   }
 
-  const end = async (item: TemporarySpecification) => {
-    setError(null)
-    try {
-      await api(`/temporary-specifications/${item.id}/end`, { method: 'POST' })
-      setConfirmEndId(null)
-      setReloadKey((k) => k + 1)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not end the temporary specification.')
-    }
+  const end = (item: TemporarySpecification) => {
+    setActionError(null)
+    endItem.mutate(item)
   }
 
   return (

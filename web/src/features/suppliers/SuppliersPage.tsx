@@ -1,5 +1,8 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
+import { useDebouncedValue } from '../../lib/useDebouncedValue'
+import { suppliersKey, useSuppliers } from './queries'
 import type { Supplier, SupplierRequest } from './types'
 
 type Form = { name: string; contactPerson: string; email: string; phone: string; address: string }
@@ -20,84 +23,72 @@ const orNull = (value: string) => value.trim() || null
 export default function SuppliersPage() {
   const [search, setSearch] = useState('')
   const [includeInactive, setIncludeInactive] = useState(false)
-  const [suppliers, setSuppliers] = useState<Supplier[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   // null = formularz zamknięty, 'new' = dodawanie, inaczej id edytowanego dostawcy
   const [editing, setEditing] = useState<string | 'new' | null>(null)
   const [form, setForm] = useState<Form>(emptyForm)
-  const [saving, setSaving] = useState(false)
-  // Zmiana tej liczby wymusza ponowne pobranie listy po zapisie lub zmianie statusu.
-  const [reloadKey, setReloadKey] = useState(0)
+  // Błąd ostatniego zapisu lub zmiany statusu; błąd pobierania listy bierzemy z samego zapytania.
+  const [actionError, setActionError] = useState<string | null>(null)
+  const queryClient = useQueryClient()
 
   // Zapytanie leci po 300 ms przerwy w pisaniu, żeby nie wołać API przy każdej literze.
-  useEffect(() => {
-    const controller = new AbortController()
-    const timer = setTimeout(async () => {
-      setLoading(true)
-      try {
-        const query = new URLSearchParams({ includeInactive: String(includeInactive) })
-        if (search.trim()) query.set('search', search.trim())
-        setSuppliers(await api<Supplier[]>(`/suppliers?${query}`, { signal: controller.signal }))
-      } catch (e) {
-        if (controller.signal.aborted) return
-        setError(e instanceof Error ? e.message : 'Could not load suppliers.')
-      } finally {
-        if (!controller.signal.aborted) setLoading(false)
-      }
-    }, 300)
+  const debouncedSearch = useDebouncedValue(search)
+  const suppliersQuery = useSuppliers({ search: debouncedSearch, includeInactive })
+  const suppliers = suppliersQuery.data ?? []
+  const loading = suppliersQuery.isFetching
+  const error = actionError ?? suppliersQuery.error?.message ?? null
 
-    return () => {
-      clearTimeout(timer)
-      controller.abort()
-    }
-  }, [search, includeInactive, reloadKey])
+  // Po zapisie lub zmianie statusu unieważniamy zapytania o dostawców, więc lista pobiera się sama.
+  const refreshSuppliers = () => queryClient.invalidateQueries({ queryKey: suppliersKey })
+
+  const saveSupplier = useMutation({
+    mutationFn: (body: SupplierRequest) =>
+      editing === 'new'
+        ? api('/suppliers', { method: 'POST', body: JSON.stringify(body) })
+        : api(`/suppliers/${editing}`, { method: 'PUT', body: JSON.stringify(body) }),
+    onSuccess: () => {
+      setEditing(null)
+      return refreshSuppliers()
+    },
+    onError: (e) => setActionError(e.message),
+  })
+  const saving = saveSupplier.isPending
+
+  const changeStatus = useMutation({
+    mutationFn: (supplier: Supplier) =>
+      api(`/suppliers/${supplier.id}`, { method: 'PATCH', body: JSON.stringify({ isActive: !supplier.isActive }) }),
+    onSuccess: refreshSuppliers,
+    onError: (e) => setActionError(e.message),
+  })
 
   const openNew = () => {
     setForm(emptyForm)
     setEditing('new')
-    setError(null)
+    setActionError(null)
   }
 
   const openEdit = (supplier: Supplier) => {
     setForm(toForm(supplier))
     setEditing(supplier.id)
-    setError(null)
+    setActionError(null)
   }
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((current) => ({ ...current, [key]: value }))
 
-  const save = async (event: FormEvent) => {
+  const save = (event: FormEvent) => {
     event.preventDefault()
-    setSaving(true)
-    setError(null)
-    try {
-      const body: SupplierRequest = {
-        name: form.name.trim(),
-        contactPerson: orNull(form.contactPerson),
-        email: orNull(form.email),
-        phone: orNull(form.phone),
-        address: orNull(form.address),
-      }
-      if (editing === 'new') await api('/suppliers', { method: 'POST', body: JSON.stringify(body) })
-      else await api(`/suppliers/${editing}`, { method: 'PUT', body: JSON.stringify(body) })
-      setEditing(null)
-      setReloadKey((k) => k + 1)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save the supplier.')
-    } finally {
-      setSaving(false)
-    }
+    setActionError(null)
+    saveSupplier.mutate({
+      name: form.name.trim(),
+      contactPerson: orNull(form.contactPerson),
+      email: orNull(form.email),
+      phone: orNull(form.phone),
+      address: orNull(form.address),
+    })
   }
 
-  const toggleActive = async (supplier: Supplier) => {
-    setError(null)
-    try {
-      await api(`/suppliers/${supplier.id}`, { method: 'PATCH', body: JSON.stringify({ isActive: !supplier.isActive }) })
-      setReloadKey((k) => k + 1)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not change the supplier status.')
-    }
+  const toggleActive = (supplier: Supplier) => {
+    setActionError(null)
+    changeStatus.mutate(supplier)
   }
 
   return (

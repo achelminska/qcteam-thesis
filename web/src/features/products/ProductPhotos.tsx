@@ -1,5 +1,7 @@
-import { useEffect, useState, type ChangeEvent } from 'react'
+import { useState, type ChangeEvent } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
+import { productPhotosKey, useProductPhotos } from './queries'
 import type { ProductPhoto } from './types'
 import AuthImage from '../../components/AuthImage'
 
@@ -7,59 +9,55 @@ import AuthImage from '../../components/AuthImage'
 const MAX_PHOTOS = 10
 
 export default function ProductPhotos({ productId }: { productId: string }) {
-  const [photos, setPhotos] = useState<ProductPhoto[]>([])
-  const [loading, setLoading] = useState(true)
-  const [uploading, setUploading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [actionError, setActionError] = useState<string | null>(null)
   const [preview, setPreview] = useState<ProductPhoto | null>(null)
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null)
+  const queryClient = useQueryClient()
 
   const base = `/products/${productId}/photos`
 
-  useEffect(() => {
-    const controller = new AbortController()
-    api<ProductPhoto[]>(base, { signal: controller.signal })
-      .then(setPhotos)
-      .catch((e) => {
-        if (!controller.signal.aborted) setError(e instanceof Error ? e.message : 'Could not load photos.')
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false)
-      })
-    return () => controller.abort()
-  }, [base])
+  const photosQuery = useProductPhotos(productId)
+  const photos = photosQuery.data ?? []
+  const loading = photosQuery.isPending
+  const error = actionError ?? photosQuery.error?.message ?? null
 
-  // API przyjmuje jedno zdjecie na zapytanie, wiec kilka wybranych plikow wysylamy po kolei.
-  const upload = async (event: ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files ?? [])
-    event.target.value = ''
-    if (files.length === 0) return
+  const refreshPhotos = () => queryClient.invalidateQueries({ queryKey: productPhotosKey(productId) })
 
-    setUploading(true)
-    setError(null)
-    try {
+  const uploadPhotos = useMutation({
+    // API przyjmuje jedno zdjęcie na zapytanie, więc kilka wybranych plików wysyłamy po kolei.
+    mutationFn: async (files: File[]) => {
       for (const file of files) {
         const form = new FormData()
         form.append('file', file)
-        const created = await api<ProductPhoto>(base, { method: 'POST', body: form })
-        setPhotos((current) => [...current, created])
+        await api<ProductPhoto>(base, { method: 'POST', body: form })
       }
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not upload the photo.')
-    } finally {
-      setUploading(false)
-    }
+    },
+    // Lista odświeża się też po błędzie, bo część zdjęć mogła się już zapisać.
+    onSettled: refreshPhotos,
+    onError: (e) => setActionError(e.message),
+  })
+  const uploading = uploadPhotos.isPending
+
+  const removePhoto = useMutation({
+    mutationFn: (photo: ProductPhoto) => api(`${base}/${photo.id}`, { method: 'DELETE' }),
+    onSuccess: () => {
+      setConfirmDeleteId(null)
+      return refreshPhotos()
+    },
+    onError: (e) => setActionError(e.message),
+  })
+
+  const upload = (event: ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(event.target.files ?? [])
+    event.target.value = ''
+    if (files.length === 0) return
+    setActionError(null)
+    uploadPhotos.mutate(files)
   }
 
-  const remove = async (photo: ProductPhoto) => {
-    setError(null)
-    try {
-      await api(`${base}/${photo.id}`, { method: 'DELETE' })
-      setPhotos((current) => current.filter((p) => p.id !== photo.id))
-      setConfirmDeleteId(null)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not delete the photo.')
-    }
+  const remove = (photo: ProductPhoto) => {
+    setActionError(null)
+    removePhoto.mutate(photo)
   }
 
   if (loading) return <p className="text-sm text-muted">Loading…</p>

@@ -1,11 +1,13 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { categoryLabel } from '../categories/categories'
+import { useCategories } from '../categories/queries'
 import SelectInput from '../../components/SelectInput'
 import { toNumberOrNull } from '../../lib/limits'
-import type { Category } from '../categories/types'
+import { useProducts } from '../products/queries'
+import { defectTypesKey, useDefectTypes } from './queries'
 import type { DefectType, DefectTypeRequest } from './types'
-import type { Product } from '../products/types'
 
 type Scope = 'all' | 'category' | 'product'
 type Form = { name: string; parentId: string; tolerance: string; scope: Scope; categoryId: string; productId: string }
@@ -23,48 +25,53 @@ const toForm = (d: DefectType): Form => ({
 
 export default function DefectTypesPage() {
   const [includeInactive, setIncludeInactive] = useState(false)
-  const [defectTypes, setDefectTypes] = useState<DefectType[]>([])
-  const [categories, setCategories] = useState<Category[]>([])
-  const [products, setProducts] = useState<Product[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
   // null = formularz zamknięty, 'new' = dodawanie, inaczej id edytowanego typu
   const [editing, setEditing] = useState<string | 'new' | null>(null)
   const [form, setForm] = useState<Form>(emptyForm)
-  const [saving, setSaving] = useState(false)
-  // Zmiana tej liczby wymusza ponowne pobranie listy po zapisie lub zmianie statusu.
-  const [reloadKey, setReloadKey] = useState(0)
+  // Błąd ostatniego zapisu lub zmiany statusu; błędy pobierania list bierzemy z samych zapytań.
+  const [actionError, setActionError] = useState<string | null>(null)
+  const queryClient = useQueryClient()
 
   // Kategorie i produkty potrzebne tylko do list wyboru oraz do nazw w tabeli.
-  useEffect(() => {
-    const controller = new AbortController()
-    Promise.all([
-      api<Category[]>('/categories?includeInactive=true', { signal: controller.signal }),
-      api<Product[]>('/products?includeInactive=true', { signal: controller.signal }),
-    ])
-      .then(([loadedCategories, loadedProducts]) => {
-        setCategories(loadedCategories)
-        setProducts(loadedProducts)
-      })
-      .catch((e) => {
-        if (!controller.signal.aborted) setError(e instanceof Error ? e.message : 'Could not load categories and products.')
-      })
-    return () => controller.abort()
-  }, [])
+  const categoriesQuery = useCategories(true)
+  const productsQuery = useProducts({ includeInactive: true })
+  const defectTypesQuery = useDefectTypes(includeInactive)
+  const categories = categoriesQuery.data ?? []
+  const products = productsQuery.data ?? []
+  const defectTypes = defectTypesQuery.data ?? []
+  const loading = defectTypesQuery.isFetching
+  const error =
+    actionError ??
+    defectTypesQuery.error?.message ??
+    categoriesQuery.error?.message ??
+    productsQuery.error?.message ??
+    null
 
-  useEffect(() => {
-    const controller = new AbortController()
-    setLoading(true)
-    api<DefectType[]>(`/defect-types?includeInactive=${includeInactive}`, { signal: controller.signal })
-      .then(setDefectTypes)
-      .catch((e) => {
-        if (!controller.signal.aborted) setError(e instanceof Error ? e.message : 'Could not load problem types.')
-      })
-      .finally(() => {
-        if (!controller.signal.aborted) setLoading(false)
-      })
-    return () => controller.abort()
-  }, [includeInactive, reloadKey])
+  // Po zapisie lub zmianie statusu unieważniamy zapytania o typy problemów, więc lista pobiera się sama.
+  const refreshDefectTypes = () => queryClient.invalidateQueries({ queryKey: defectTypesKey })
+
+  const saveDefectType = useMutation({
+    mutationFn: (body: DefectTypeRequest) =>
+      editing === 'new'
+        ? api('/defect-types', { method: 'POST', body: JSON.stringify(body) })
+        : api(`/defect-types/${editing}`, { method: 'PUT', body: JSON.stringify(body) }),
+    onSuccess: () => {
+      setEditing(null)
+      return refreshDefectTypes()
+    },
+    onError: (e) => setActionError(e.message),
+  })
+  const saving = saveDefectType.isPending
+
+  const changeStatus = useMutation({
+    mutationFn: (defectType: DefectType) =>
+      api(`/defect-types/${defectType.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ isActive: !defectType.isActive }),
+      }),
+    onSuccess: refreshDefectTypes,
+    onError: (e) => setActionError(e.message),
+  })
 
   // Drzewo na płasko, na dowolną głębokość: każdy typ, a zaraz pod nim jego podtypy (API zwraca je alfabetycznie).
   const ids = new Set(defectTypes.map((d) => d.id))
@@ -96,51 +103,32 @@ export default function DefectTypesPage() {
   const openNew = () => {
     setForm(emptyForm)
     setEditing('new')
-    setError(null)
+    setActionError(null)
   }
 
   const openEdit = (defectType: DefectType) => {
     setForm(toForm(defectType))
     setEditing(defectType.id)
-    setError(null)
+    setActionError(null)
   }
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((current) => ({ ...current, [key]: value }))
 
-  const save = async (event: FormEvent) => {
+  const save = (event: FormEvent) => {
     event.preventDefault()
-    setSaving(true)
-    setError(null)
-    try {
-      const body: DefectTypeRequest = {
-        name: form.name.trim(),
-        parentId: form.parentId || null,
-        tolerance: toNumberOrNull(form.tolerance) ?? 0,
-        categoryId: form.scope === 'category' ? form.categoryId || null : null,
-        productId: form.scope === 'product' ? form.productId || null : null,
-      }
-      if (editing === 'new') await api('/defect-types', { method: 'POST', body: JSON.stringify(body) })
-      else await api(`/defect-types/${editing}`, { method: 'PUT', body: JSON.stringify(body) })
-      setEditing(null)
-      setReloadKey((k) => k + 1)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not save the problem type.')
-    } finally {
-      setSaving(false)
-    }
+    setActionError(null)
+    saveDefectType.mutate({
+      name: form.name.trim(),
+      parentId: form.parentId || null,
+      tolerance: toNumberOrNull(form.tolerance) ?? 0,
+      categoryId: form.scope === 'category' ? form.categoryId || null : null,
+      productId: form.scope === 'product' ? form.productId || null : null,
+    })
   }
 
-  const toggleActive = async (defectType: DefectType) => {
-    setError(null)
-    try {
-      await api(`/defect-types/${defectType.id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ isActive: !defectType.isActive }),
-      })
-      setReloadKey((k) => k + 1)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Could not change the problem type status.')
-    }
+  const toggleActive = (defectType: DefectType) => {
+    setActionError(null)
+    changeStatus.mutate(defectType)
   }
 
   return (

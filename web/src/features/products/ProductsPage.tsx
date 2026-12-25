@@ -1,29 +1,18 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { api } from '../../lib/api'
 import { categoryLabel } from '../categories/categories'
-import type { Category } from '../categories/types'
-import type { Product } from './types'
+import { useCategories } from '../categories/queries'
+import { useDebouncedValue } from '../../lib/useDebouncedValue'
+import { useProducts } from './queries'
 
 export default function ProductsPage() {
   const [search, setSearch] = useState('')
   const [includeInactive, setIncludeInactive] = useState(false)
-  const [products, setProducts] = useState<Product[]>([])
-  const [categories, setCategories] = useState<Category[]>([])
   const navigate = useNavigate()
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
 
-  // Kategorie pobieramy raz, żeby w tabeli pokazać nazwy zamiast identyfikatorów.
-  useEffect(() => {
-    const controller = new AbortController()
-    api<Category[]>('/categories?includeInactive=true', { signal: controller.signal })
-      .then(setCategories)
-      .catch(() => {
-        // Bez kategorii lista nadal działa, tylko kolumna Category jest pusta.
-      })
-    return () => controller.abort()
-  }, [])
+  // Kategorie pobieramy raz (są też w cache innych stron), żeby w tabeli pokazać nazwy zamiast identyfikatorów.
+  // Bez kategorii lista nadal działa, tylko kolumna Category jest pusta.
+  const categories = useCategories(true).data ?? []
 
   const categoryName = (id: string) => {
     const category = categories.find((c) => c.id === id)
@@ -31,28 +20,11 @@ export default function ProductsPage() {
   }
 
   // Zapytanie leci po 300 ms przerwy w pisaniu, żeby nie wołać API przy każdej literze.
-  useEffect(() => {
-    const controller = new AbortController()
-    const timer = setTimeout(async () => {
-      setLoading(true)
-      setError(null)
-      try {
-        const query = new URLSearchParams({ includeInactive: String(includeInactive) })
-        if (search.trim()) query.set('search', search.trim())
-        setProducts(await api<Product[]>(`/products?${query}`, { signal: controller.signal }))
-      } catch (e) {
-        if (controller.signal.aborted) return
-        setError(e instanceof Error ? e.message : 'Could not load products.')
-      } finally {
-        if (!controller.signal.aborted) setLoading(false)
-      }
-    }, 300)
-
-    return () => {
-      clearTimeout(timer)
-      controller.abort()
-    }
-  }, [search, includeInactive])
+  const debouncedSearch = useDebouncedValue(search)
+  const productsQuery = useProducts({ search: debouncedSearch, includeInactive })
+  const products = productsQuery.data ?? []
+  const loading = productsQuery.isFetching
+  const error = productsQuery.error?.message ?? null
 
   return (
     <div className="space-y-4">

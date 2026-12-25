@@ -1,7 +1,7 @@
-import { useState } from 'react'
 import { NavLink, Outlet } from 'react-router-dom'
 import { Menu } from 'lucide-react'
 import { useAuth } from '../features/auth/auth'
+import { useLocalStorage } from '../lib/useLocalStorage'
 import { QCWordmark } from '../components/brand'
 import { navFor } from './nav'
 
@@ -9,12 +9,10 @@ const NAV_OPEN_KEY = 'qcteam.navOpen'
 
 export default function Layout() {
   const { user, logout } = useAuth()
-  const [navOpen, setNavOpen] = useState(() => localStorage.getItem(NAV_OPEN_KEY) !== '0')
+  const [navOpen, setNavOpen] = useLocalStorage(NAV_OPEN_KEY, true)
 
   function toggleNav() {
-    const next = !navOpen
-    localStorage.setItem(NAV_OPEN_KEY, next ? '1' : '0')
-    setNavOpen(next)
+    setNavOpen(!navOpen)
   }
 
   const initials = (user?.name ?? '?')
