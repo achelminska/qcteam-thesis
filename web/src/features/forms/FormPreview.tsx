@@ -32,33 +32,23 @@ function PhotoButton() {
   )
 }
 
-// Liczba w próbce: kartony × CU w kartonie × sztuki w CU. Domyślne wartości kontroler dostaje z produktu.
+// Wielkość próbki jak w prototypie: cztery pola w siatce 2×2 z jednostkami i pasek z sumami. Wartości startowe są z produktu.
 function SampleSizePreview() {
-  const part = (label: string) => (
-    <div className="min-w-0 flex-1 space-y-1">
-      <p className="truncate text-xs text-muted">{label}</p>
-      <Control>from product</Control>
+  const field = (label: string, unit: string) => (
+    <div className="space-y-1">
+      <p className="text-xs text-muted">{label}</p>
+      <Control icon={<span className="text-xs">{unit}</span>}>from product</Control>
     </div>
   )
   return (
     <div className="space-y-3">
-      <div className="flex items-end gap-2">
-        {part('Cartons (TU)')}
-        <span className="pb-2 text-muted">×</span>
-        {part('CUs per TU')}
-        <span className="pb-2 text-muted">×</span>
-        {part('Pieces per CU')}
+      <div className="grid grid-cols-2 gap-x-3 gap-y-2.5">
+        {field('Checked TU', 'TU')}
+        {field('CU / TU', 'CU')}
+        {field('pcs / CU', 'pcs')}
+        {field('CU weight', 'g')}
       </div>
-      <div className="grid grid-cols-2 gap-2">
-        <div className="space-y-1">
-          <p className="text-xs text-muted">Weight per CU</p>
-          <Control>from product</Control>
-        </div>
-        <div className="space-y-1">
-          <p className="text-xs text-muted">Pieces in the sample</p>
-          <Control className="font-medium text-ink">TU × CU × pieces</Control>
-        </div>
-      </div>
+      <div className="rounded-xl bg-accent-soft px-3 py-2 text-xs font-semibold text-accent">0 CU · 0 pcs · 0 g</div>
     </div>
   )
 }
