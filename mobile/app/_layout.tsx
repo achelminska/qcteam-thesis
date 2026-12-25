@@ -1,7 +1,9 @@
+import { QueryClientProvider } from '@tanstack/react-query'
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { ActivityIndicator, View } from 'react-native'
 import { AuthProvider, useAuth } from '../src/auth'
+import { queryClient } from '../src/queryClient'
 import { colors } from '../src/theme'
 
 // Niezalogowany widzi tylko ekran logowania, zalogowany tylko aplikację (zakładki).
@@ -31,9 +33,11 @@ function RootStack() {
 
 export default function RootLayout() {
   return (
-    <AuthProvider>
-      <StatusBar style="dark" />
-      <RootStack />
-    </AuthProvider>
+    <QueryClientProvider client={queryClient}>
+      <AuthProvider>
+        <StatusBar style="dark" />
+        <RootStack />
+      </AuthProvider>
+    </QueryClientProvider>
   )
 }

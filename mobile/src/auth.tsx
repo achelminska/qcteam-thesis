@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
 import { api, setUnauthorizedHandler, tokenStorage } from './api'
 import { readUser, type CurrentUser } from './jwt'
+import { queryClient } from './queryClient'
 import type { LoginResponse } from './types'
 
 type AuthContextValue = {
@@ -36,6 +37,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   async function logout() {
     await tokenStorage.clear()
+    // Dane poprzedniego użytkownika nie mogą zostać w cache po wylogowaniu.
+    queryClient.clear()
     setToken(null)
   }
 

@@ -1,41 +1,21 @@
 import { Feather } from '@expo/vector-icons'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ActivityIndicator, FlatList, StyleSheet, Switch, Text, TextInput, View } from 'react-native'
 import Screen from '../../src/components/Screen'
-import { api } from '../../src/api'
+import { useProducts } from '../../src/queries'
 import { colors } from '../../src/theme'
-import type { Product } from '../../src/types'
+import { useDebouncedValue } from '../../src/useDebouncedValue'
 
 export default function ProductsScreen() {
   const [search, setSearch] = useState('')
   const [includeInactive, setIncludeInactive] = useState(false)
-  const [products, setProducts] = useState<Product[]>([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
 
-  // Zapytanie leci po 300 ms przerwy w pisaniu, żeby nie wołać API przy każdej literze.
-  useEffect(() => {
-    const controller = new AbortController()
-    const timer = setTimeout(async () => {
-      setLoading(true)
-      setError(null)
-      try {
-        const query = new URLSearchParams({ includeInactive: String(includeInactive) })
-        if (search.trim()) query.set('search', search.trim())
-        setProducts(await api<Product[]>(`/products?${query}`, { signal: controller.signal }))
-      } catch (e) {
-        if (controller.signal.aborted) return
-        setError(e instanceof Error ? e.message : 'Could not load products.')
-      } finally {
-        if (!controller.signal.aborted) setLoading(false)
-      }
-    }, 300)
-
-    return () => {
-      clearTimeout(timer)
-      controller.abort()
-    }
-  }, [search, includeInactive])
+  // Zapytanie dostaje tekst dopiero po 300 ms przerwy w pisaniu, żeby nie wołać API przy każdej literze.
+  const debouncedSearch = useDebouncedValue(search)
+  const productsQuery = useProducts({ search: debouncedSearch, includeInactive })
+  const products = productsQuery.data ?? []
+  const loading = productsQuery.isFetching
+  const error = productsQuery.error?.message ?? null
 
   return (
     <Screen title="Products">
