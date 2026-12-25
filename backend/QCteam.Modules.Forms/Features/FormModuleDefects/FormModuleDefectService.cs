@@ -67,6 +67,7 @@ public class FormModuleDefectService : IFormModuleDefectService
             return Error.NotFound("form_module_defect_not_found", "Defect group not found.");
 
         group.SoftDelete(DateTime.UtcNow);
+        await _db.RemoveFromOverridesAsync(new[] { id });
 
         await _db.SaveChangesAsync();
 

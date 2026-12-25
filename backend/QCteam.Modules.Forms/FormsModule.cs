@@ -16,6 +16,7 @@ using QCteam.Modules.Forms.Features.FormTemplates.CreateFormTemplate;
 using QCteam.Modules.Forms.Features.FormTemplates.GetFormTemplate;
 using QCteam.Modules.Forms.Features.FormTemplates.ListFormTemplates;
 using QCteam.Modules.Forms.Features.FormTemplates.SetFormTemplateActive;
+using QCteam.Modules.Forms.Features.FormTemplates.SetFormTemplateOverrides;
 using QCteam.Modules.Forms.Features.InspectionTypes;
 using QCteam.Modules.Forms.Features.InspectionTypes.CreateInspectionType;
 using QCteam.Modules.Forms.Features.InspectionTypes.GetInspectionType;
@@ -44,6 +45,7 @@ public static class FormsModule
         services.AddScoped<GetFormTemplateHandler>();
         services.AddScoped<ListFormTemplatesHandler>();
         services.AddScoped<SetFormTemplateActiveHandler>();
+        services.AddScoped<SetFormTemplateOverridesHandler>();
 
         // FormModules
         services.AddScoped<IFormModuleService, FormModuleService>();

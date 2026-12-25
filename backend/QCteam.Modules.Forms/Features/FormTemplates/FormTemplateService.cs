@@ -140,6 +140,29 @@ public class FormTemplateService : IFormTemplateService
         return templates.Select(ToSummary).ToList();
     }
 
+    // Zastępuje cały Overrides warstwy (Head wysyła stan, jaki chce mieć). Warstwa globalna nie ma nad sobą nic do zmiany.
+    public async Task<Result<FormTemplateOverrides>> SetOverridesAsync(Guid id, FormTemplateOverrides overrides)
+    {
+        var template = await _db.Set<FormTemplate>().FirstOrDefaultAsync(t => t.Id == id);
+
+        if (template is null)
+            return Error.NotFound("form_template_not_found", "Form template not found.");
+
+        if (template.Scope == FormTemplateScope.Global)
+            return Error.Validation("overrides_global", "The global form has no layer above it, so it has nothing to override.");
+
+        var error = await FormTemplateOverridesCheck.CheckAsync(_db, template, overrides);
+        if (error is not null)
+            return error;
+
+        overrides.Hidden = overrides.Hidden.Distinct().ToList();
+        template.Overrides = overrides;
+
+        await _db.SaveChangesAsync();
+
+        return template.Overrides;
+    }
+
     public async Task<Result> DeactivateAsync(Guid id) => await SetActiveAsync(id, false);
 
     public async Task<Result> ActivateAsync(Guid id) => await SetActiveAsync(id, true);

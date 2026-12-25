@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using QCteam.Modules.Forms.Domain;
+using QCteam.Modules.Forms.Features.Common;
 using QCteam.SharedKernel;
 
 namespace QCteam.Modules.Forms.Features.FormModules;
@@ -62,6 +63,10 @@ public class FormModuleService : IFormModuleService
             group.SoftDelete(now);
 
         module.SoftDelete(now);
+
+        // warstwy niżej mogły ukryć albo przestawić moduł, jego pola lub grupy usterek
+        var elementIds = fields.Select(f => f.Id).Concat(defectGroups.Select(g => g.Id)).Append(id).ToList();
+        await _db.RemoveFromOverridesAsync(elementIds);
 
         await _db.SaveChangesAsync();
 

@@ -3,7 +3,6 @@ using QCteam.Modules.Forms.Domain;
 using QCteam.Modules.Forms.Features.Common;
 using QCteam.SharedKernel;
 using CatalogDictionary = QCteam.Modules.Catalog.Domain.Dictionary;
-using CatalogSpecification = QCteam.Modules.Catalog.Domain.Specification;
 
 namespace QCteam.Modules.Forms.Features.FormFields;
 
@@ -64,6 +63,7 @@ public class FormFieldService : IFormFieldService
             return Error.NotFound("form_field_not_found", "Form field not found.");
 
         field.SoftDelete(DateTime.UtcNow);
+        await _db.RemoveFromOverridesAsync(new[] { id });
 
         await _db.SaveChangesAsync();
 
@@ -103,37 +103,9 @@ public class FormFieldService : IFormFieldService
                 return Error.Validation("dictionary_inactive", "The selected dictionary is inactive.");
         }
 
-        if (request.SpecificationId is not null)
-        {
-            if (context.Scope == FormTemplateScope.Global)
-                return Error.Validation("specification_id_global", "A global template cannot point to one specification; use the specification name.");
-
-            var specification = await _db.Set<CatalogSpecification>()
-                .Where(s => s.Id == request.SpecificationId)
-                .Select(s => new { s.CategoryId, s.ProductId })
-                .FirstOrDefaultAsync();
-
-            if (specification is null)
-                return Error.Validation("specification_not_found", "The selected specification does not exist.");
-
-            // norma produktu pasuje do warstwy tego produktu, norma kategorii do warstwy tej kategorii (lub podkategorii)
-            var categoryIds = await _db.AllowedCategoryIdsAsync(context);
-
-            var fits = specification.ProductId is not null
-                ? specification.ProductId == context.ProductId
-                : categoryIds.Contains(specification.CategoryId!.Value);
-
-            if (!fits)
-                return Error.Validation("specification_scoped", "This specification belongs to another category or product than this form layer.");
-        }
-
-        if (!string.IsNullOrWhiteSpace(request.SpecName))
-        {
-            var name = request.SpecName.Trim().ToLower();
-
-            if (!await _db.Set<CatalogSpecification>().AnyAsync(s => s.Name.ToLower() == name))
-                return Error.Validation("specification_not_found", "No specification with this name exists.");
-        }
+        var specificationError = await SpecificationReference.CheckAsync(_db, request.SpecificationId, request.SpecName, context);
+        if (specificationError is not null)
+            return specificationError;
 
         return await DefectTypeReference.CheckAsync(_db, request.DefectBelowId, context)
                ?? await DefectTypeReference.CheckAsync(_db, request.DefectAboveId, context)
