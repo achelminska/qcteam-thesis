@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useNavigate } from 'react-router-dom'
 import { api } from '../../lib/api'
 import SelectInput from '../../components/SelectInput'
 import { categoriesKey, useCategories } from './queries'
@@ -20,6 +21,7 @@ export default function CategoriesPage() {
   // Błąd ostatniego zapisu lub zmiany statusu; błąd pobierania listy bierzemy z samego zapytania.
   const [actionError, setActionError] = useState<string | null>(null)
   const queryClient = useQueryClient()
+  const navigate = useNavigate()
 
   const categoriesQuery = useCategories(includeInactive)
   const categories = categoriesQuery.data ?? []
@@ -160,6 +162,9 @@ export default function CategoriesPage() {
                 <td className="space-x-3 px-4 py-3 text-right text-xs">
                   <Button variant="link" type="button" onClick={() => openEdit(c)}>
                     Edit
+                  </Button>
+                  <Button variant="link" type="button" onClick={() => navigate(`/categories/${c.id}/specifications`)}>
+                    Specifications
                   </Button>
                   <Button variant="link" type="button" onClick={() => toggleActive(c)}>
                     {c.isActive ? 'Deactivate' : 'Activate'}

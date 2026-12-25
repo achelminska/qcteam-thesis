@@ -10,8 +10,8 @@ import FieldForm from './FieldForm'
 import { moduleItems } from './moduleItems'
 import { formTemplatesKey } from './queries'
 import {
+  fieldTypeLabel,
   isSystemType,
-  systemTypeLabels,
   type FieldType,
   type FormField,
   type FormFieldRequest,
@@ -163,20 +163,25 @@ export default function ModuleCard({ module }: { module: FormModule }) {
         </form>
       ) : (
         <div className="flex items-center justify-between gap-3">
-          <h2>{module.name}</h2>
+          <h2>
+            {module.name}
+            {module.extendsModuleId && <span className="ml-2 text-xs font-normal text-muted">fields added by this layer</span>}
+          </h2>
           <div className="space-x-3 text-xs">
-            <Button
-              variant="link"
-              type="button"
-              onClick={() => {
-                setName(module.name)
-                setSortOrder(String(module.sortOrder))
-                setError(null)
-                setRenaming(true)
-              }}
-            >
-              Edit module
-            </Button>
+            {!module.extendsModuleId && (
+              <Button
+                variant="link"
+                type="button"
+                onClick={() => {
+                  setName(module.name)
+                  setSortOrder(String(module.sortOrder))
+                  setError(null)
+                  setRenaming(true)
+                }}
+              >
+                Edit module
+              </Button>
+            )}
             {confirmDelete === 'module' ? (
               <>
                 <Button variant="danger" type="button" onClick={() => deleteModule.mutate()}>
@@ -217,9 +222,7 @@ export default function ModuleCard({ module }: { module: FormModule }) {
                       {row.field.required && <span className="text-bad"> *</span>}
                     </td>
                     <td className="px-3 py-2 text-muted">
-                      {isSystemType(row.field.type)
-                        ? systemTypeLabels[row.field.type as keyof typeof systemTypeLabels]
-                        : row.field.type}
+                      {fieldTypeLabel(row.field.type)}
                     </td>
                     <td className="px-3 py-2 text-muted">
                       {describe(row.field, dictionaries.find((d) => d.id === row.field.dictionaryId)?.name)}

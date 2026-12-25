@@ -42,14 +42,19 @@ export function useProductSuppliers(productId: string) {
   })
 }
 
-// Normy (razem z nieaktywnymi): wszystkie albo tylko jednego produktu.
-export function useSpecifications(productId?: string) {
+// Do kogo należy norma: do jednego produktu albo do całej kategorii.
+export type SpecificationOwner = { productId: string } | { categoryId: string }
+
+// Normy (razem z nieaktywnymi): wszystkie albo tylko jednego właściciela; enabled = false wyłącza zapytanie.
+export function useSpecifications(owner?: SpecificationOwner, enabled = true) {
   return useQuery({
-    queryKey: [...specificationsKey, { productId }],
+    queryKey: [...specificationsKey, { owner }],
     queryFn: ({ signal }) => {
       const params = new URLSearchParams({ includeInactive: 'true' })
-      if (productId) params.set('productId', productId)
+      if (owner && 'productId' in owner) params.set('productId', owner.productId)
+      if (owner && 'categoryId' in owner) params.set('categoryId', owner.categoryId)
       return api<Specification[]>(`/specifications?${params}`, { signal })
     },
+    enabled,
   })
 }

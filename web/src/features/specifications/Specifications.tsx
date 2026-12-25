@@ -2,8 +2,8 @@ import { useState, type FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../../lib/api'
 import { formatLimits, toNumberOrNull } from '../../lib/limits'
-import { specificationsKey, useSpecifications } from './queries'
-import type { Specification, SpecificationBasis, SpecificationRequest } from './types'
+import { specificationsKey, useSpecifications, type SpecificationOwner } from '../products/queries'
+import type { Specification, SpecificationBasis, SpecificationRequest } from '../products/types'
 import SelectInput from '../../components/SelectInput'
 import TemporarySpecifications from '../temporary-specs/TemporarySpecifications'
 import Button from '../../components/Button'
@@ -23,7 +23,8 @@ const toForm = (s: Specification): Form => ({
   max: s.max === null ? '' : String(s.max),
 })
 
-export default function ProductSpecifications({ productId }: { productId: string }) {
+// Normy produktu albo całej kategorii (wtedy dotyczą każdego produktu w tej kategorii).
+export default function Specifications({ owner }: { owner: SpecificationOwner }) {
   const { isHead } = useAuth()
   // null = formularz zamknięty, 'new' = dodawanie, inaczej id edytowanej normy
   const [editing, setEditing] = useState<string | 'new' | null>(null)
@@ -31,7 +32,7 @@ export default function ProductSpecifications({ productId }: { productId: string
   const [actionError, setActionError] = useState<string | null>(null)
   const queryClient = useQueryClient()
 
-  const specsQuery = useSpecifications(productId)
+  const specsQuery = useSpecifications(owner)
   const specs = specsQuery.data ?? []
   const loading = specsQuery.isPending
   const error = actionError ?? specsQuery.error?.message ?? null
@@ -76,8 +77,8 @@ export default function ProductSpecifications({ productId }: { productId: string
     event.preventDefault()
     setActionError(null)
     saveSpec.mutate({
-      productId,
-      categoryId: null,
+      productId: 'productId' in owner ? owner.productId : null,
+      categoryId: 'categoryId' in owner ? owner.categoryId : null,
       name: form.name.trim(),
       unit: form.unit.trim(),
       basis: form.basis,
@@ -197,7 +198,9 @@ export default function ProductSpecifications({ productId }: { productId: string
         )}
       </div>
 
-      <TemporarySpecifications productId={productId} specs={specs.filter((s) => s.isActive)} />
+      {'productId' in owner && (
+        <TemporarySpecifications productId={owner.productId} specs={specs.filter((s) => s.isActive)} />
+      )}
     </div>
   )
 }

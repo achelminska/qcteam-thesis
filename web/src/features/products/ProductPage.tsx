@@ -3,7 +3,8 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../../lib/api'
 import ProductPhotos from './ProductPhotos'
-import ProductSpecifications from './ProductSpecifications'
+import CategorySpecifications from '../specifications/CategorySpecifications'
+import Specifications from '../specifications/Specifications'
 import ProductSuppliers from './ProductSuppliers'
 import SelectInput from '../../components/SelectInput'
 import { categoryLabel } from '../categories/categories'
@@ -187,7 +188,12 @@ export default function ProductPage() {
 
       {product && tab === 'photos' && <ProductPhotos productId={product.id} />}
       {product && tab === 'suppliers' && <ProductSuppliers productId={product.id} />}
-      {product && tab === 'specifications' && <ProductSpecifications productId={product.id} />}
+      {product && tab === 'specifications' && (
+        <>
+          <CategorySpecifications categoryId={product.categoryId} />
+          <Specifications owner={{ productId: product.id }} />
+        </>
+      )}
 
       {/* Formularz tylko chowamy (nie odmontowujemy), zeby niezapisane zmiany nie znikaly po przejsciu do zdjec. */}
       <form

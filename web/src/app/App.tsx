@@ -2,6 +2,7 @@ import { Navigate, Outlet, Route, Routes } from 'react-router-dom'
 import { useAuth } from '../features/auth/auth'
 import Layout from './Layout'
 import CategoriesPage from '../features/categories/CategoriesPage'
+import CategorySpecificationsPage from '../features/categories/CategorySpecificationsPage'
 import DefectTypesPage from '../features/defect-types/DefectTypesPage'
 import DictionariesPage from '../features/dictionaries/DictionariesPage'
 import LoginPage from '../features/auth/LoginPage'
@@ -25,6 +26,7 @@ export default function App() {
       <Route element={<RequireAuth />}>
         <Route element={<Layout />}>
           <Route path="/categories" element={<CategoriesPage />} />
+          <Route path="/categories/:id/specifications" element={<CategorySpecificationsPage />} />
           <Route path="/defect-types" element={<DefectTypesPage />} />
           <Route path="/dictionaries" element={<DictionariesPage />} />
           <Route path="/temporary-specs" element={<TemporarySpecsPage />} />

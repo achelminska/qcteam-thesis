@@ -6,7 +6,7 @@ import type { DefectType } from '../defect-types/types'
 import { useDictionaries } from '../dictionaries/queries'
 import { moduleItems } from './moduleItems'
 import ModuleTabs from './ModuleTabs'
-import { isSystemType, type FormField, type FormModule, type FormTemplate, type systemFieldTypes } from './types'
+import { isSystemType, type FormField, type FormModule, type systemFieldTypes } from './types'
 
 // Pole do wypełnienia, pokazane na sztywno: ma wyglądać jak kontrolka, ale nic nie robi.
 function Control({ children, icon, className = '' }: { children?: ReactNode; icon?: ReactNode; className?: string }) {
@@ -219,16 +219,16 @@ function SummaryPreview() {
 export const summaryTabId = 'summary'
 
 type Props = {
-  template: FormTemplate
+  modules: FormModule[]
   hasSummaryStep: boolean
   activeId: string | null
   onSelect: (id: string) => void
 }
 
 // Podgląd formularza tak, jak zobaczy go kontroler: moduły w zakładkach u góry, po kolei. Tylko do odczytu.
-export default function FormPreview({ template, hasSummaryStep, activeId, onSelect }: Props) {
+export default function FormPreview({ modules, hasSummaryStep, activeId, onSelect }: Props) {
   const tabs = [
-    ...template.modules.map((m) => ({ id: m.id, name: m.name })),
+    ...modules.map((m) => ({ id: m.id, name: m.name })),
     ...(hasSummaryStep ? [{ id: summaryTabId, name: 'Summary' }] : []),
   ]
   // Dopóki nic nie wybrano (albo wybrana zakładka zniknęła), pokazujemy pierwszą.
@@ -236,7 +236,7 @@ export default function FormPreview({ template, hasSummaryStep, activeId, onSele
 
   if (!active) return <p className="text-muted">This form has no modules yet.</p>
 
-  const module = template.modules.find((m) => m.id === active.id)
+  const module = modules.find((m) => m.id === active.id)
 
   return (
     <div className="mx-auto max-w-lg space-y-4">
