@@ -3,6 +3,7 @@
   <ItemGroup>
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
     <ProjectReference Include="..\QCteam.SharedKernel\QCteam.SharedKernel.csproj" />
+    <ProjectReference Include="..\QCteam.Modules.Catalog\QCteam.Modules.Catalog.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

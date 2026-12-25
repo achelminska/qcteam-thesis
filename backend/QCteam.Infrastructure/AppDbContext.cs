@@ -35,6 +35,12 @@ public class AppDbContext : IdentityUserContext<User, Guid>, IAppDbContext
 
     public DbSet<InspectionType> InspectionTypes => Set<InspectionType>();
 
+    public DbSet<FormTemplate> FormTemplates => Set<FormTemplate>();
+
+    public DbSet<FormModule> FormModules => Set<FormModule>();
+
+    public DbSet<FormField> FormFields => Set<FormField>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -195,6 +201,74 @@ public class AppDbContext : IdentityUserContext<User, Guid>, IAppDbContext
                 t.HasCheckConstraint("CK_inspection_types_color", "\"Color\" IS NULL OR \"Color\" ~ '^#[0-9A-Fa-f]{6}$'");
             });
             entity.HasQueryFilter(t => t.DeletedAt == null);
+        });
+
+        modelBuilder.Entity<FormTemplate>(entity =>
+        {
+            entity.ToTable("form_templates", "forms");
+            // enum zapisany jako tekst (Global, Category, Product), pilnowany przez CHECK
+            entity.Property(t => t.Scope).HasConversion<string>().HasMaxLength(10);
+            entity.HasOne<InspectionType>().WithMany().HasForeignKey(t => t.InspectionTypeId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Category>().WithMany().HasForeignKey(t => t.CategoryId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Product>().WithMany().HasForeignKey(t => t.ProductId).OnDelete(DeleteBehavior.Restrict);
+            // jeden szablon globalny na typ inspekcji (wśród nieusuniętych)
+            entity.HasIndex(t => t.InspectionTypeId)
+                .IsUnique()
+                .HasDatabaseName("IX_form_templates_global")
+                .HasFilter("\"Scope\" = 'Global' AND \"DeletedAt\" IS NULL");
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_form_templates_scope", "\"Scope\" IN ('Global', 'Category', 'Product')");
+                // warstwa i jej cel idą w parze: Global bez celu, Category tylko z kategorią, Product tylko z produktem
+                t.HasCheckConstraint("CK_form_templates_target",
+                    "(\"Scope\" = 'Global' AND \"CategoryId\" IS NULL AND \"ProductId\" IS NULL) OR " +
+                    "(\"Scope\" = 'Category' AND \"CategoryId\" IS NOT NULL AND \"ProductId\" IS NULL) OR " +
+                    "(\"Scope\" = 'Product' AND \"CategoryId\" IS NULL AND \"ProductId\" IS NOT NULL)");
+            });
+            entity.HasQueryFilter(t => t.DeletedAt == null);
+        });
+
+        modelBuilder.Entity<FormModule>(entity =>
+        {
+            entity.ToTable("form_modules", "forms");
+            entity.Property(m => m.Name).IsRequired().HasMaxLength(200);
+            entity.HasOne<FormTemplate>().WithMany().HasForeignKey(m => m.TemplateId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasQueryFilter(m => m.DeletedAt == null);
+        });
+
+        modelBuilder.Entity<FormField>(entity =>
+        {
+            entity.ToTable("form_fields", "forms");
+            // enumy zapisane jako tekst, pilnowane przez CHECK
+            entity.Property(f => f.Type).HasConversion<string>().HasMaxLength(10);
+            entity.Property(f => f.MeasureBasis).HasConversion<string>().HasMaxLength(10);
+            entity.Property(f => f.Label).IsRequired().HasMaxLength(200);
+            entity.Property(f => f.HelperText).HasMaxLength(500);
+            entity.Property(f => f.SpecName).HasMaxLength(200);
+            entity.Property(f => f.Min).HasPrecision(12, 3);
+            entity.Property(f => f.Max).HasPrecision(12, 3);
+            entity.HasOne<FormModule>().WithMany().HasForeignKey(f => f.ModuleId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Dictionary>().WithMany().HasForeignKey(f => f.DictionaryId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<Specification>().WithMany().HasForeignKey(f => f.SpecificationId).OnDelete(DeleteBehavior.Restrict);
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_form_fields_type", "\"Type\" IN ('Text', 'Number', 'List', 'Date', 'Scale')");
+                t.HasCheckConstraint("CK_form_fields_measure_basis_values", "\"MeasureBasis\" IS NULL OR \"MeasureBasis\" IN ('Piece', 'Cu')");
+                // liczba pomiarów: 1-100, a więcej niż jeden pomiar ma tylko pole Number
+                t.HasCheckConstraint("CK_form_fields_measurement_count", "\"MeasurementCount\" BETWEEN 1 AND 100 AND (\"MeasurementCount\" = 1 OR \"Type\" = 'Number')");
+                t.HasCheckConstraint("CK_form_fields_measure_basis", "\"MeasureBasis\" IS NULL OR \"Type\" = 'Number'");
+                // słownik ma pole List i tylko ono
+                t.HasCheckConstraint("CK_form_fields_dictionary", "(\"Type\" = 'List') = (\"DictionaryId\" IS NOT NULL)");
+                // norma: tylko pole Number i tylko jednym ze sposobów (id albo nazwa)
+                t.HasCheckConstraint("CK_form_fields_specification",
+                    "(\"SpecificationId\" IS NULL AND \"SpecName\" IS NULL) OR (\"Type\" = 'Number' AND (\"SpecificationId\" IS NULL OR \"SpecName\" IS NULL))");
+                // granice: Number min <= max, Scale tylko Max (2-10), reszta bez granic
+                t.HasCheckConstraint("CK_form_fields_limits",
+                    "(\"Type\" = 'Number' AND (\"Min\" IS NULL OR \"Max\" IS NULL OR \"Min\" <= \"Max\")) OR " +
+                    "(\"Type\" = 'Scale' AND \"Min\" IS NULL AND \"Max\" BETWEEN 2 AND 10 AND \"Max\" = TRUNC(\"Max\")) OR " +
+                    "(\"Type\" IN ('Text', 'List', 'Date') AND \"Min\" IS NULL AND \"Max\" IS NULL)");
+            });
+            entity.HasQueryFilter(f => f.DeletedAt == null);
         });
 
         modelBuilder.Entity<User>(entity =>

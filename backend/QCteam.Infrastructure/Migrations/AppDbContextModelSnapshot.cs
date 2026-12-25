@@ -571,6 +571,188 @@ namespace QCteam.Infrastructure.Migrations
                         });
                 });
 
+            modelBuilder.Entity("QCteam.Modules.Forms.Domain.FormField", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("AllowPhotos")
+                        .HasColumnType("boolean");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid?>("DictionaryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("HelperText")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<decimal?>("Max")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)");
+
+                    b.Property<string>("MeasureBasis")
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<int>("MeasurementCount")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal?>("Min")
+                        .HasPrecision(12, 3)
+                        .HasColumnType("numeric(12,3)");
+
+                    b.Property<Guid>("ModuleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("Required")
+                        .HasColumnType("boolean");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("SpecName")
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<Guid?>("SpecificationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DictionaryId");
+
+                    b.HasIndex("ModuleId");
+
+                    b.HasIndex("SpecificationId");
+
+                    b.ToTable("form_fields", "forms", t =>
+                        {
+                            t.HasCheckConstraint("CK_form_fields_dictionary", "(\"Type\" = 'List') = (\"DictionaryId\" IS NOT NULL)");
+
+                            t.HasCheckConstraint("CK_form_fields_limits", "(\"Type\" = 'Number' AND (\"Min\" IS NULL OR \"Max\" IS NULL OR \"Min\" <= \"Max\")) OR (\"Type\" = 'Scale' AND \"Min\" IS NULL AND \"Max\" BETWEEN 2 AND 10 AND \"Max\" = TRUNC(\"Max\")) OR (\"Type\" IN ('Text', 'List', 'Date') AND \"Min\" IS NULL AND \"Max\" IS NULL)");
+
+                            t.HasCheckConstraint("CK_form_fields_measure_basis", "\"MeasureBasis\" IS NULL OR \"Type\" = 'Number'");
+
+                            t.HasCheckConstraint("CK_form_fields_measure_basis_values", "\"MeasureBasis\" IS NULL OR \"MeasureBasis\" IN ('Piece', 'Cu')");
+
+                            t.HasCheckConstraint("CK_form_fields_measurement_count", "\"MeasurementCount\" BETWEEN 1 AND 100 AND (\"MeasurementCount\" = 1 OR \"Type\" = 'Number')");
+
+                            t.HasCheckConstraint("CK_form_fields_specification", "(\"SpecificationId\" IS NULL AND \"SpecName\" IS NULL) OR (\"Type\" = 'Number' AND (\"SpecificationId\" IS NULL OR \"SpecName\" IS NULL))");
+
+                            t.HasCheckConstraint("CK_form_fields_type", "\"Type\" IN ('Text', 'Number', 'List', 'Date', 'Scale')");
+                        });
+                });
+
+            modelBuilder.Entity("QCteam.Modules.Forms.Domain.FormModule", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<Guid>("TemplateId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TemplateId");
+
+                    b.ToTable("form_modules", "forms");
+                });
+
+            modelBuilder.Entity("QCteam.Modules.Forms.Domain.FormTemplate", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("CategoryId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("InspectionTypeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid?>("ProductId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Scope")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CategoryId");
+
+                    b.HasIndex("InspectionTypeId")
+                        .IsUnique()
+                        .HasDatabaseName("IX_form_templates_global")
+                        .HasFilter("\"Scope\" = 'Global' AND \"DeletedAt\" IS NULL");
+
+                    b.HasIndex("ProductId");
+
+                    b.ToTable("form_templates", "forms", t =>
+                        {
+                            t.HasCheckConstraint("CK_form_templates_scope", "\"Scope\" IN ('Global', 'Category', 'Product')");
+
+                            t.HasCheckConstraint("CK_form_templates_target", "(\"Scope\" = 'Global' AND \"CategoryId\" IS NULL AND \"ProductId\" IS NULL) OR (\"Scope\" = 'Category' AND \"CategoryId\" IS NOT NULL AND \"ProductId\" IS NULL) OR (\"Scope\" = 'Product' AND \"CategoryId\" IS NULL AND \"ProductId\" IS NOT NULL)");
+                        });
+                });
+
             modelBuilder.Entity("QCteam.Modules.Forms.Domain.InspectionType", b =>
                 {
                     b.Property<Guid>("Id")
@@ -859,6 +1041,53 @@ namespace QCteam.Infrastructure.Migrations
                     b.HasOne("QCteam.Modules.Catalog.Domain.Specification", null)
                         .WithMany()
                         .HasForeignKey("SpecificationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("QCteam.Modules.Forms.Domain.FormField", b =>
+                {
+                    b.HasOne("QCteam.Modules.Catalog.Domain.Dictionary", null)
+                        .WithMany()
+                        .HasForeignKey("DictionaryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("QCteam.Modules.Forms.Domain.FormModule", null)
+                        .WithMany()
+                        .HasForeignKey("ModuleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("QCteam.Modules.Catalog.Domain.Specification", null)
+                        .WithMany()
+                        .HasForeignKey("SpecificationId")
+                        .OnDelete(DeleteBehavior.Restrict);
+                });
+
+            modelBuilder.Entity("QCteam.Modules.Forms.Domain.FormModule", b =>
+                {
+                    b.HasOne("QCteam.Modules.Forms.Domain.FormTemplate", null)
+                        .WithMany()
+                        .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("QCteam.Modules.Forms.Domain.FormTemplate", b =>
+                {
+                    b.HasOne("QCteam.Modules.Catalog.Domain.Category", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("QCteam.Modules.Forms.Domain.InspectionType", null)
+                        .WithMany()
+                        .HasForeignKey("InspectionTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("QCteam.Modules.Catalog.Domain.Product", null)
+                        .WithMany()
+                        .HasForeignKey("ProductId")
                         .OnDelete(DeleteBehavior.Restrict);
                 });
 #pragma warning restore 612, 618
