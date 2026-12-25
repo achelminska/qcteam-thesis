@@ -10,6 +10,7 @@ import ProductsPage from '../features/products/ProductsPage'
 import TemporarySpecsPage from '../features/temporary-specs/TemporarySpecsPage'
 import SuppliersPage from '../features/suppliers/SuppliersPage'
 import InspectionTypesPage from '../features/inspection-types/InspectionTypesPage'
+import FormsPage from '../features/forms/FormsPage'
 
 // Wszystko poza logowaniem jest dostępne tylko po zalogowaniu.
 function RequireAuth() {
@@ -32,6 +33,7 @@ export default function App() {
           <Route path="/products/:id" element={<ProductPage />} />
           <Route path="/suppliers" element={<SuppliersPage />} />
           <Route path="/inspection-types" element={<InspectionTypesPage />} />
+          <Route path="/forms" element={<FormsPage />} />
           <Route path="*" element={<Navigate to="/products" replace />} />
         </Route>
       </Route>

@@ -1,0 +1,238 @@
+import { useState, type FormEvent } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { api } from '../../lib/api'
+import { formatLimits } from '../../lib/limits'
+import Button from '../../components/Button'
+import { useDictionaries } from '../dictionaries/queries'
+import FieldForm from './FieldForm'
+import { formTemplatesKey } from './queries'
+import type { FormField, FormFieldRequest, FormModule, FormModuleRequest } from './types'
+
+// Opis pola w jednej linijce: co kontroler zobaczy i jakie ma granice.
+function describe(field: FormField, dictionaryName: string | undefined): string {
+  switch (field.type) {
+    case 'Number': {
+      const limits = formatLimits(field.min, field.max, '').trim()
+      return [
+        `${field.measurementCount}×`,
+        field.measureBasis,
+        limits === '–' ? null : limits,
+        field.specName && `norm: ${field.specName}`,
+      ]
+        .filter(Boolean)
+        .join(' ')
+    }
+    case 'List':
+      return dictionaryName ?? ''
+    case 'Scale':
+      return `1 – ${field.max}`
+    default:
+      return ''
+  }
+}
+
+export default function ModuleCard({ module }: { module: FormModule }) {
+  const queryClient = useQueryClient()
+  const dictionaries = useDictionaries(false).data ?? []
+
+  const [renaming, setRenaming] = useState(false)
+  const [name, setName] = useState(module.name)
+  const [sortOrder, setSortOrder] = useState(String(module.sortOrder))
+  // null = formularz pola zamknięty, 'new' = dodawanie, inaczej id edytowanego pola
+  const [editingField, setEditingField] = useState<string | 'new' | null>(null)
+  const [confirmDelete, setConfirmDelete] = useState<string | 'module' | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const refresh = () => queryClient.invalidateQueries({ queryKey: formTemplatesKey })
+
+  const saveModule = useMutation({
+    mutationFn: (body: FormModuleRequest) =>
+      api(`/form-modules/${module.id}`, { method: 'PUT', body: JSON.stringify(body) }),
+    onSuccess: () => {
+      setRenaming(false)
+      return refresh()
+    },
+    onError: (e) => setError(e.message),
+  })
+
+  const deleteModule = useMutation({
+    mutationFn: () => api(`/form-modules/${module.id}`, { method: 'DELETE' }),
+    onSuccess: refresh,
+    onError: (e) => setError(e.message),
+  })
+
+  const saveField = useMutation({
+    mutationFn: (body: FormFieldRequest) =>
+      editingField === 'new'
+        ? api(`/form-modules/${module.id}/fields`, { method: 'POST', body: JSON.stringify(body) })
+        : api(`/form-fields/${editingField}`, { method: 'PUT', body: JSON.stringify(body) }),
+    onSuccess: () => {
+      setEditingField(null)
+      return refresh()
+    },
+    onError: (e) => setError(e.message),
+  })
+
+  const deleteField = useMutation({
+    mutationFn: (fieldId: string) => api(`/form-fields/${fieldId}`, { method: 'DELETE' }),
+    onSuccess: refresh,
+    onError: (e) => setError(e.message),
+  })
+
+  const submitModule = (event: FormEvent) => {
+    event.preventDefault()
+    setError(null)
+    saveModule.mutate({ name: name.trim(), sortOrder: Number(sortOrder) })
+  }
+
+  const editedField = module.fields.find((f) => f.id === editingField) ?? null
+
+  return (
+    <section className="space-y-3 rounded-2xl border border-line bg-surface p-5 shadow-lift">
+      {renaming ? (
+        <form onSubmit={submitModule} className="flex flex-wrap items-end gap-3">
+          <label className="space-y-1 text-sm">
+            Module name
+            <input value={name} onChange={(e) => setName(e.target.value)} maxLength={200} required />
+          </label>
+          <label className="space-y-1 text-sm">
+            Sort order
+            <input
+              type="number"
+              min={0}
+              value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value)}
+              className="w-24"
+              required
+            />
+          </label>
+          <Button type="submit" disabled={saveModule.isPending}>
+            {saveModule.isPending ? 'Saving…' : 'Save'}
+          </Button>
+          <Button variant="ghost" type="button" onClick={() => setRenaming(false)}>
+            Cancel
+          </Button>
+        </form>
+      ) : (
+        <div className="flex items-center justify-between gap-3">
+          <h2>{module.name}</h2>
+          <div className="space-x-3 text-xs">
+            <Button
+              variant="link"
+              type="button"
+              onClick={() => {
+                setName(module.name)
+                setSortOrder(String(module.sortOrder))
+                setError(null)
+                setRenaming(true)
+              }}
+            >
+              Edit module
+            </Button>
+            {confirmDelete === 'module' ? (
+              <>
+                <Button variant="danger" type="button" onClick={() => deleteModule.mutate()}>
+                  Delete module and its fields
+                </Button>
+                <Button variant="link" type="button" onClick={() => setConfirmDelete(null)}>
+                  Cancel
+                </Button>
+              </>
+            ) : (
+              <Button variant="link" type="button" onClick={() => setConfirmDelete('module')}>
+                Delete module
+              </Button>
+            )}
+          </div>
+        </div>
+      )}
+
+      {error && <p className="text-bad">{error}</p>}
+
+      <div className="overflow-x-auto">
+        <table className="w-full text-left text-sm">
+          <thead className="border-b border-line text-muted">
+            <tr>
+              <th className="px-3 py-2">Label</th>
+              <th className="px-3 py-2">Type</th>
+              <th className="px-3 py-2">Details</th>
+              <th className="px-3 py-2" />
+            </tr>
+          </thead>
+          <tbody>
+            {module.fields.map((f) => (
+              <tr key={f.id} className="border-b border-line last:border-0">
+                <td className="px-3 py-2 font-medium">
+                  {f.label}
+                  {f.required && <span className="text-bad"> *</span>}
+                </td>
+                <td className="px-3 py-2 text-muted">{f.type}</td>
+                <td className="px-3 py-2 text-muted">
+                  {describe(f, dictionaries.find((d) => d.id === f.dictionaryId)?.name)}
+                  {f.allowPhotos && ' · photos'}
+                </td>
+                <td className="space-x-3 px-3 py-2 text-right text-xs">
+                  <Button
+                    variant="link"
+                    type="button"
+                    onClick={() => {
+                      setError(null)
+                      setEditingField(f.id)
+                    }}
+                  >
+                    Edit
+                  </Button>
+                  {confirmDelete === f.id ? (
+                    <>
+                      <Button variant="danger" type="button" onClick={() => deleteField.mutate(f.id)}>
+                        Confirm delete
+                      </Button>
+                      <Button variant="link" type="button" onClick={() => setConfirmDelete(null)}>
+                        Cancel
+                      </Button>
+                    </>
+                  ) : (
+                    <Button variant="link" type="button" onClick={() => setConfirmDelete(f.id)}>
+                      Delete
+                    </Button>
+                  )}
+                </td>
+              </tr>
+            ))}
+            {module.fields.length === 0 && (
+              <tr>
+                <td colSpan={4} className="px-3 py-4 text-center text-muted">
+                  No fields yet.
+                </td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
+
+      {editingField === null ? (
+        <Button
+          type="button"
+          onClick={() => {
+            setError(null)
+            setEditingField('new')
+          }}
+        >
+          Add field
+        </Button>
+      ) : (
+        // key resetuje formularz przy przejściu na inne pole, bo jego stan startuje z wartości początkowych
+        <FieldForm
+          key={editingField}
+          field={editedField}
+          saving={saveField.isPending}
+          onSave={(body) => {
+            setError(null)
+            saveField.mutate(body)
+          }}
+          onCancel={() => setEditingField(null)}
+        />
+      )}
+    </section>
+  )
+}

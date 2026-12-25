@@ -42,7 +42,7 @@ const head: NavGroup[] = [
       { label: 'Products', icon: Package, to: '/products' },
       { label: 'Temporary specs', icon: Clock, to: '/temporary-specs' },
       { label: 'Inspection types', icon: ClipboardCheck, to: '/inspection-types' },
-      { label: 'Forms', icon: LayoutTemplate },
+      { label: 'Forms', icon: LayoutTemplate, to: '/forms' },
     ],
   },
   {
