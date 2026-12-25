@@ -12,10 +12,14 @@ public record FormFieldRequest(
     MeasureBasis? MeasureBasis,
     decimal? Min,
     decimal? Max,
+    Guid? DefectBelowId,
+    Guid? DefectAboveId,
+    Guid? DefectMismatchId,
     Guid? SpecificationId,
     string? SpecName,
     Guid? DictionaryId,
-    bool AllowPhotos);
+    bool AllowPhotos,
+    string? Key);
 
 public record FormFieldResponse(
     Guid Id,
@@ -29,10 +33,14 @@ public record FormFieldResponse(
     MeasureBasis? MeasureBasis,
     decimal? Min,
     decimal? Max,
+    Guid? DefectBelowId,
+    Guid? DefectAboveId,
+    Guid? DefectMismatchId,
     Guid? SpecificationId,
     string? SpecName,
     Guid? DictionaryId,
     bool AllowPhotos,
+    string? Key,
     bool IsActive,
     DateTime CreatedAt,
     DateTime UpdatedAt);

@@ -3,6 +3,10 @@ using QCteam.Modules.Forms.Features.FormFields;
 using QCteam.Modules.Forms.Features.FormFields.CreateFormField;
 using QCteam.Modules.Forms.Features.FormFields.DeleteFormField;
 using QCteam.Modules.Forms.Features.FormFields.UpdateFormField;
+using QCteam.Modules.Forms.Features.FormModuleDefects;
+using QCteam.Modules.Forms.Features.FormModuleDefects.CreateFormModuleDefect;
+using QCteam.Modules.Forms.Features.FormModuleDefects.DeleteFormModuleDefect;
+using QCteam.Modules.Forms.Features.FormModuleDefects.UpdateFormModuleDefect;
 using QCteam.Modules.Forms.Features.FormModules;
 using QCteam.Modules.Forms.Features.FormModules.CreateFormModule;
 using QCteam.Modules.Forms.Features.FormModules.DeleteFormModule;
@@ -46,6 +50,12 @@ public static class FormsModule
         services.AddScoped<CreateFormModuleHandler>();
         services.AddScoped<UpdateFormModuleHandler>();
         services.AddScoped<DeleteFormModuleHandler>();
+
+        // FormModuleDefects
+        services.AddScoped<IFormModuleDefectService, FormModuleDefectService>();
+        services.AddScoped<CreateFormModuleDefectHandler>();
+        services.AddScoped<UpdateFormModuleDefectHandler>();
+        services.AddScoped<DeleteFormModuleDefectHandler>();
 
         // FormFields
         services.AddScoped<IFormFieldService, FormFieldService>();

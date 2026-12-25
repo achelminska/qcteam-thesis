@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using QCteam.Modules.Forms.Domain;
 using QCteam.Modules.Forms.Features.FormFields;
+using QCteam.Modules.Forms.Features.FormModuleDefects;
 using QCteam.SharedKernel;
 
 namespace QCteam.Modules.Forms.Features.FormTemplates;
@@ -59,10 +60,16 @@ public class FormTemplateService : IFormTemplateService
             .OrderBy(f => f.SortOrder).ThenBy(f => f.Label)
             .ToListAsync(ct);
 
+        var defects = await _db.Set<FormModuleDefect>().AsNoTracking()
+            .Where(g => moduleIds.Contains(g.ModuleId))
+            .OrderBy(g => g.SortOrder)
+            .ToListAsync(ct);
+
         var tree = modules
             .Select(m => new FormTemplateModuleResponse(
                 m.Id, m.Name, m.SortOrder,
-                fields.Where(f => f.ModuleId == m.Id).Select(FormFieldService.ToResponse).ToList()))
+                fields.Where(f => f.ModuleId == m.Id).Select(FormFieldService.ToResponse).ToList(),
+                defects.Where(g => g.ModuleId == m.Id).Select(FormModuleDefectService.ToResponse).ToList()))
             .ToList();
 
         return new FormTemplateResponse(

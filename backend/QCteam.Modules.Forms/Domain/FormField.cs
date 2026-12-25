@@ -34,5 +34,14 @@ public class FormField : BaseEntity
     // tylko List
     public Guid? DictionaryId { get; set; }
 
+    // Usterki powiązane z polem. Number: zgłaszana automatycznie poniżej Min (Below) albo powyżej Max (Above).
+    // List: zgłaszana, gdy wybrana wartość nie zgadza się z normą (Mismatch).
+    public Guid? DefectBelowId { get; set; }
+    public Guid? DefectAboveId { get; set; }
+    public Guid? DefectMismatchId { get; set; }
+
     public bool AllowPhotos { get; set; }
+
+    // opcjonalny, stały identyfikator pola (nie zmienia się przy zmianie etykiety)
+    public string? Key { get; set; }
 }

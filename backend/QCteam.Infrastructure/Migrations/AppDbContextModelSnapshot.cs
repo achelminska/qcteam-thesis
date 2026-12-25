@@ -583,6 +583,15 @@ namespace QCteam.Infrastructure.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<Guid?>("DefectAboveId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("DefectBelowId")
+                        .HasColumnType("uuid");
+
+                    b.Property<Guid?>("DefectMismatchId")
+                        .HasColumnType("uuid");
+
                     b.Property<DateTime?>("DeletedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -595,6 +604,10 @@ namespace QCteam.Infrastructure.Migrations
 
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
+
+                    b.Property<string>("Key")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
 
                     b.Property<string>("Label")
                         .IsRequired()
@@ -634,13 +647,19 @@ namespace QCteam.Infrastructure.Migrations
 
                     b.Property<string>("Type")
                         .IsRequired()
-                        .HasMaxLength(10)
-                        .HasColumnType("character varying(10)");
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
 
                     b.Property<DateTime>("UpdatedAt")
                         .HasColumnType("timestamp with time zone");
 
                     b.HasKey("Id");
+
+                    b.HasIndex("DefectAboveId");
+
+                    b.HasIndex("DefectBelowId");
+
+                    b.HasIndex("DefectMismatchId");
 
                     b.HasIndex("DictionaryId");
 
@@ -650,9 +669,13 @@ namespace QCteam.Infrastructure.Migrations
 
                     b.ToTable("form_fields", "forms", t =>
                         {
+                            t.HasCheckConstraint("CK_form_fields_defect_mismatch", "\"DefectMismatchId\" IS NULL OR \"Type\" = 'List'");
+
+                            t.HasCheckConstraint("CK_form_fields_defect_thresholds", "(\"DefectBelowId\" IS NULL AND \"DefectAboveId\" IS NULL) OR \"Type\" = 'Number'");
+
                             t.HasCheckConstraint("CK_form_fields_dictionary", "(\"Type\" = 'List') = (\"DictionaryId\" IS NOT NULL)");
 
-                            t.HasCheckConstraint("CK_form_fields_limits", "(\"Type\" = 'Number' AND (\"Min\" IS NULL OR \"Max\" IS NULL OR \"Min\" <= \"Max\")) OR (\"Type\" = 'Scale' AND \"Min\" IS NULL AND \"Max\" BETWEEN 2 AND 10 AND \"Max\" = TRUNC(\"Max\")) OR (\"Type\" IN ('Text', 'List', 'Date') AND \"Min\" IS NULL AND \"Max\" IS NULL)");
+                            t.HasCheckConstraint("CK_form_fields_limits", "(\"Type\" = 'Number' AND (\"Min\" IS NULL OR \"Max\" IS NULL OR \"Min\" <= \"Max\")) OR (\"Type\" = 'Scale' AND \"Min\" IS NULL AND \"Max\" BETWEEN 2 AND 10 AND \"Max\" = TRUNC(\"Max\")) OR (\"Type\" NOT IN ('Number', 'Scale') AND \"Min\" IS NULL AND \"Max\" IS NULL)");
 
                             t.HasCheckConstraint("CK_form_fields_measure_basis", "\"MeasureBasis\" IS NULL OR \"Type\" = 'Number'");
 
@@ -662,7 +685,9 @@ namespace QCteam.Infrastructure.Migrations
 
                             t.HasCheckConstraint("CK_form_fields_specification", "(\"SpecificationId\" IS NULL AND \"SpecName\" IS NULL) OR (\"Type\" = 'Number' AND (\"SpecificationId\" IS NULL OR \"SpecName\" IS NULL))");
 
-                            t.HasCheckConstraint("CK_form_fields_type", "\"Type\" IN ('Text', 'Number', 'List', 'Date', 'Scale')");
+                            t.HasCheckConstraint("CK_form_fields_system_photos", "\"Type\" IN ('Text', 'Number', 'List', 'Date', 'Scale') OR \"AllowPhotos\" = FALSE");
+
+                            t.HasCheckConstraint("CK_form_fields_type", "\"Type\" IN ('Text', 'Number', 'List', 'Date', 'Scale', 'ProductInfo', 'Escalate', 'Supplier', 'Variety', 'DateCode', 'SampleSize', 'Pallet', 'Photos')");
                         });
                 });
 
@@ -700,6 +725,44 @@ namespace QCteam.Infrastructure.Migrations
                     b.HasIndex("TemplateId");
 
                     b.ToTable("form_modules", "forms");
+                });
+
+            modelBuilder.Entity("QCteam.Modules.Forms.Domain.FormModuleDefect", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<Guid>("DefectTypeId")
+                        .HasColumnType("uuid");
+
+                    b.Property<DateTime?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("IsActive")
+                        .HasColumnType("boolean");
+
+                    b.Property<Guid>("ModuleId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("SortOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("DefectTypeId");
+
+                    b.HasIndex("ModuleId", "DefectTypeId")
+                        .IsUnique()
+                        .HasFilter("\"DeletedAt\" IS NULL");
+
+                    b.ToTable("form_module_defects", "forms");
                 });
 
             modelBuilder.Entity("QCteam.Modules.Forms.Domain.FormTemplate", b =>
@@ -1046,6 +1109,21 @@ namespace QCteam.Infrastructure.Migrations
 
             modelBuilder.Entity("QCteam.Modules.Forms.Domain.FormField", b =>
                 {
+                    b.HasOne("QCteam.Modules.Catalog.Domain.DefectType", null)
+                        .WithMany()
+                        .HasForeignKey("DefectAboveId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("QCteam.Modules.Catalog.Domain.DefectType", null)
+                        .WithMany()
+                        .HasForeignKey("DefectBelowId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
+                    b.HasOne("QCteam.Modules.Catalog.Domain.DefectType", null)
+                        .WithMany()
+                        .HasForeignKey("DefectMismatchId")
+                        .OnDelete(DeleteBehavior.Restrict);
+
                     b.HasOne("QCteam.Modules.Catalog.Domain.Dictionary", null)
                         .WithMany()
                         .HasForeignKey("DictionaryId")
@@ -1068,6 +1146,21 @@ namespace QCteam.Infrastructure.Migrations
                     b.HasOne("QCteam.Modules.Forms.Domain.FormTemplate", null)
                         .WithMany()
                         .HasForeignKey("TemplateId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("QCteam.Modules.Forms.Domain.FormModuleDefect", b =>
+                {
+                    b.HasOne("QCteam.Modules.Catalog.Domain.DefectType", null)
+                        .WithMany()
+                        .HasForeignKey("DefectTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("QCteam.Modules.Forms.Domain.FormModule", null)
+                        .WithMany()
+                        .HasForeignKey("ModuleId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

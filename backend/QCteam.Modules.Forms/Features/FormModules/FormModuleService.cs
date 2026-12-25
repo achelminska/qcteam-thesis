@@ -43,7 +43,7 @@ public class FormModuleService : IFormModuleService
         return ToResponse(module);
     }
 
-    // Usuwanie jest miękkie (DeletedAt). Razem z modułem znikają jego pola, żeby nie wisiały bez sekcji.
+    // Usuwanie jest miękkie (DeletedAt). Razem z modułem znikają jego pola i grupy usterek, żeby nie wisiały bez sekcji.
     public async Task<Result> DeleteAsync(Guid id)
     {
         var module = await _db.Set<FormModule>().FirstOrDefaultAsync(m => m.Id == id);
@@ -53,9 +53,13 @@ public class FormModuleService : IFormModuleService
 
         var now = DateTime.UtcNow;
         var fields = await _db.Set<FormField>().Where(f => f.ModuleId == id).ToListAsync();
+        var defectGroups = await _db.Set<FormModuleDefect>().Where(g => g.ModuleId == id).ToListAsync();
 
         foreach (var field in fields)
             field.SoftDelete(now);
+
+        foreach (var group in defectGroups)
+            group.SoftDelete(now);
 
         module.SoftDelete(now);
 

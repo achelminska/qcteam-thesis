@@ -27,6 +27,14 @@ internal static class FormFieldRequestValidation
         if (request.MeasurementCount is < 1 or > 100)
             return Error.Validation("measurement_count_invalid", "The number of measurements must be between 1 and 100.");
 
+        // blok systemowy ma tylko etykietę, kolejność i wymagalność; zdjęcia to osobny blok Photos
+        if (request.Type.IsSystem() && request.AllowPhotos)
+            return Error.Validation("system_field_photos_not_allowed", "A system block cannot have photos; add a Photos block instead.");
+
+        // ProductInfo to nagłówek bez odpowiedzi, więc nie ma czego wymagać
+        if (request.Type == FieldType.ProductInfo && request.Required)
+            return Error.Validation("product_info_not_required", "The product info block has no answer, so it cannot be required.");
+
         var isNumber = request.Type == FieldType.Number;
 
         if (!isNumber && request.MeasurementCount != 1)
@@ -40,6 +48,16 @@ internal static class FormFieldRequestValidation
             if (!isNumber)
                 return Error.Validation("measure_basis_number_only", "Only a Number field can have a measure basis.");
         }
+
+        if (request.Key is { Length: > 100 })
+            return Error.Validation("key_too_long", "Key can be at most 100 characters long.");
+
+        // progi usterek ma tylko pole Number (poniżej min i powyżej max), niezgodność z normą tylko pole List
+        if (!isNumber && (request.DefectBelowId is not null || request.DefectAboveId is not null))
+            return Error.Validation("defect_thresholds_number_only", "Only a Number field can have defects for values below the minimum or above the maximum.");
+
+        if (request.Type != FieldType.List && request.DefectMismatchId is not null)
+            return Error.Validation("defect_mismatch_list_only", "Only a List field can have a defect for a value that does not match the norm.");
 
         var hasSpecName = !string.IsNullOrWhiteSpace(request.SpecName);
 

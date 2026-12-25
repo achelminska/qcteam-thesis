@@ -3,8 +3,17 @@ import Button from '../../components/Button'
 import SelectInput from '../../components/SelectInput'
 import { toNumberOrNull } from '../../lib/limits'
 import { useDictionaries } from '../dictionaries/queries'
+import { useDefectOptions } from './defects'
 import { useSpecificationNames } from './queries'
-import type { FieldType, FormField, FormFieldRequest, MeasureBasis } from './types'
+import FieldTypeSelect from './FieldTypeSelect'
+import {
+  defectGroupType,
+  isSystemType,
+  type FieldType,
+  type FormField,
+  type FormFieldRequest,
+  type MeasureBasis,
+} from './types'
 
 type Form = {
   type: FieldType
@@ -19,6 +28,10 @@ type Form = {
   max: string
   specName: string
   dictionaryId: string
+  key: string
+  defectBelowId: string
+  defectAboveId: string
+  defectMismatchId: string
 }
 
 const emptyForm: Form = {
@@ -34,6 +47,10 @@ const emptyForm: Form = {
   max: '',
   specName: '',
   dictionaryId: '',
+  key: '',
+  defectBelowId: '',
+  defectAboveId: '',
+  defectMismatchId: '',
 }
 
 const toForm = (f: FormField): Form => ({
@@ -49,22 +66,51 @@ const toForm = (f: FormField): Form => ({
   max: f.max === null ? '' : String(f.max),
   specName: f.specName ?? '',
   dictionaryId: f.dictionaryId ?? '',
+  key: f.key ?? '',
+  defectBelowId: f.defectBelowId ?? '',
+  defectAboveId: f.defectAboveId ?? '',
+  defectMismatchId: f.defectMismatchId ?? '',
 })
 
-const fieldTypes: FieldType[] = ['Text', 'Number', 'List', 'Date', 'Scale']
+// Lista usterek z pustym wyborem "None".
+function DefectSelect({
+  value,
+  options,
+  onChange,
+}: {
+  value: string
+  options: { id: string; label: string }[]
+  onChange: (value: string) => void
+}) {
+  return (
+    <SelectInput value={value} onChange={(e) => onChange(e.target.value)}>
+      <option value="">None</option>
+      {options.map((o) => (
+        <option key={o.id} value={o.id}>
+          {o.label}
+        </option>
+      ))}
+    </SelectInput>
+  )
+}
 
 type Props = {
   field: FormField | null
+  // rodzaj wstępnie wybrany przy dodawaniu (np. po przełączeniu z formularza grupy usterek)
+  initialType?: FieldType
+  // jest tylko przy dodawaniu nowej pozycji; wybór "Defect group" przełącza na jej formularz
+  onPickDefectGroup?: () => void
   saving: boolean
   onSave: (body: FormFieldRequest) => void
   onCancel: () => void
 }
 
 // Formularz pola. Pokazuje tylko to, co pasuje do wybranego rodzaju pola; reszta idzie do API jako null.
-export default function FieldForm({ field, saving, onSave, onCancel }: Props) {
-  const [form, setForm] = useState<Form>(field ? toForm(field) : emptyForm)
+export default function FieldForm({ field, initialType, onPickDefectGroup, saving, onSave, onCancel }: Props) {
+  const [form, setForm] = useState<Form>(field ? toForm(field) : { ...emptyForm, type: initialType ?? emptyForm.type })
   const dictionaries = useDictionaries(false).data ?? []
   const specNames = useSpecificationNames().data ?? []
+  const { options: defectOptions } = useDefectOptions()
 
   const set = <K extends keyof Form>(key: K, value: Form[K]) => setForm((current) => ({ ...current, [key]: value }))
 
@@ -75,32 +121,33 @@ export default function FieldForm({ field, saving, onSave, onCancel }: Props) {
       type: form.type,
       label: form.label.trim(),
       helperText: form.helperText.trim() || null,
-      required: form.required,
+      required: form.type === 'ProductInfo' ? false : form.required,
       sortOrder: Number(form.sortOrder),
       measurementCount: isNumber ? Number(form.measurementCount) : 1,
       measureBasis: isNumber ? form.measureBasis || null : null,
       min: isNumber ? toNumberOrNull(form.min) : null,
       max: isNumber || form.type === 'Scale' ? toNumberOrNull(form.max) : null,
+      // usterki: progi tylko przy Number, niezgodność z normą tylko przy List
+      defectBelowId: isNumber ? form.defectBelowId || null : null,
+      defectAboveId: isNumber ? form.defectAboveId || null : null,
+      defectMismatchId: form.type === 'List' ? form.defectMismatchId || null : null,
       specificationId: null,
       specName: isNumber ? form.specName.trim() || null : null,
       dictionaryId: form.type === 'List' ? form.dictionaryId || null : null,
-      allowPhotos: form.allowPhotos,
+      // zdjęcia przy polu mają tylko pola zwykłe; w bloku systemowym od zdjęć jest blok Photos
+      allowPhotos: isSystemType(form.type) ? false : form.allowPhotos,
+      key: form.key.trim() || null,
     })
   }
 
   return (
     <form onSubmit={submit} className="space-y-3 rounded-xl border border-line bg-bg p-4">
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="space-y-1 text-sm">
-          Type
-          <SelectInput value={form.type} onChange={(e) => set('type', e.target.value as FieldType)}>
-            {fieldTypes.map((t) => (
-              <option key={t} value={t}>
-                {t}
-              </option>
-            ))}
-          </SelectInput>
-        </label>
+        <FieldTypeSelect
+          value={form.type}
+          allowDefectGroup={onPickDefectGroup !== undefined}
+          onChange={(t) => (t === defectGroupType ? onPickDefectGroup?.() : set('type', t))}
+        />
         <label className="space-y-1 text-sm">
           Sort order
           <input
@@ -130,6 +177,10 @@ export default function FieldForm({ field, saving, onSave, onCancel }: Props) {
             className="w-full"
             maxLength={500}
           />
+        </label>
+        <label className="space-y-1 text-sm sm:col-span-2">
+          Key (optional, a stable identifier that does not change when the label does)
+          <input value={form.key} onChange={(e) => set('key', e.target.value)} className="w-full" maxLength={100} />
         </label>
 
         {form.type === 'Number' && (
@@ -180,6 +231,14 @@ export default function FieldForm({ field, saving, onSave, onCancel }: Props) {
                 ))}
               </datalist>
             </label>
+            <label className="space-y-1 text-sm">
+              Defect when below the minimum
+              <DefectSelect value={form.defectBelowId} options={defectOptions} onChange={(v) => set('defectBelowId', v)} />
+            </label>
+            <label className="space-y-1 text-sm">
+              Defect when above the maximum
+              <DefectSelect value={form.defectAboveId} options={defectOptions} onChange={(v) => set('defectAboveId', v)} />
+            </label>
           </>
         )}
 
@@ -194,6 +253,17 @@ export default function FieldForm({ field, saving, onSave, onCancel }: Props) {
                 </option>
               ))}
             </SelectInput>
+          </label>
+        )}
+
+        {form.type === 'List' && (
+          <label className="space-y-1 text-sm sm:col-span-2">
+            Defect when the value does not match the norm
+            <DefectSelect
+              value={form.defectMismatchId}
+              options={defectOptions}
+              onChange={(v) => set('defectMismatchId', v)}
+            />
           </label>
         )}
 
@@ -213,15 +283,24 @@ export default function FieldForm({ field, saving, onSave, onCancel }: Props) {
           </label>
         )}
       </div>
+      {isSystemType(form.type) && (
+        <p className="text-sm text-muted">
+          A system block is shown and saved by the app itself. Here you only choose its label and place in the form.
+        </p>
+      )}
       <div className="flex flex-wrap gap-x-6 gap-y-2 text-sm">
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={form.required} onChange={(e) => set('required', e.target.checked)} />
-          Required
-        </label>
-        <label className="flex items-center gap-2">
-          <input type="checkbox" checked={form.allowPhotos} onChange={(e) => set('allowPhotos', e.target.checked)} />
-          Allow photos
-        </label>
+        {form.type !== 'ProductInfo' && (
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={form.required} onChange={(e) => set('required', e.target.checked)} />
+            Required
+          </label>
+        )}
+        {!isSystemType(form.type) && (
+          <label className="flex items-center gap-2">
+            <input type="checkbox" checked={form.allowPhotos} onChange={(e) => set('allowPhotos', e.target.checked)} />
+            Allow photos
+          </label>
+        )}
       </div>
       <div className="flex gap-2">
         <Button type="submit" disabled={saving}>

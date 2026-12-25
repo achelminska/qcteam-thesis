@@ -25,6 +25,7 @@ public class FakeFormFieldService : IFormFieldService
 
     private static FormFieldResponse ToResponse(Guid moduleId, FormFieldRequest r) => new(
         Guid.NewGuid(), moduleId, r.Type, r.Label, r.HelperText, r.Required, r.SortOrder, r.MeasurementCount,
-        r.MeasureBasis, r.Min, r.Max, r.SpecificationId, r.SpecName, r.DictionaryId, r.AllowPhotos,
+        r.MeasureBasis, r.Min, r.Max, r.DefectBelowId, r.DefectAboveId, r.DefectMismatchId,
+        r.SpecificationId, r.SpecName, r.DictionaryId, r.AllowPhotos, r.Key,
         true, DateTime.UtcNow, DateTime.UtcNow);
 }

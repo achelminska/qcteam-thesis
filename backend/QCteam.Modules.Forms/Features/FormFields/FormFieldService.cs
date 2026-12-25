@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using QCteam.Modules.Forms.Domain;
+using QCteam.Modules.Forms.Features.Common;
 using QCteam.SharedKernel;
 using CatalogDictionary = QCteam.Modules.Catalog.Domain.Dictionary;
 using CatalogSpecification = QCteam.Modules.Catalog.Domain.Specification;
@@ -14,12 +15,13 @@ public class FormFieldService : IFormFieldService
 
     public async Task<Result<FormFieldResponse>> CreateAsync(Guid moduleId, FormFieldRequest request)
     {
-        var scope = await ScopeOfModuleAsync(moduleId);
+        var context = await _db.FindContextAsync(moduleId);
 
-        if (scope is null)
+        if (context is null)
             return Error.NotFound("form_module_not_found", "Form module not found.");
 
-        var referenceError = await CheckReferencesAsync(request, scope.Value);
+        var referenceError = await CheckReferencesAsync(request, context.Scope)
+                             ?? await CheckSingletonAsync(request, context.TemplateId, null);
         if (referenceError is not null)
             return referenceError;
 
@@ -39,9 +41,10 @@ public class FormFieldService : IFormFieldService
         if (field is null)
             return Error.NotFound("form_field_not_found", "Form field not found.");
 
-        var scope = await ScopeOfModuleAsync(field.ModuleId);
+        var context = await _db.FindContextAsync(field.ModuleId);
 
-        var referenceError = await CheckReferencesAsync(request, scope!.Value);
+        var referenceError = await CheckReferencesAsync(request, context!.Scope)
+                             ?? await CheckSingletonAsync(request, context.TemplateId, id);
         if (referenceError is not null)
             return referenceError;
 
@@ -67,24 +70,23 @@ public class FormFieldService : IFormFieldService
         return Result.Success();
     }
 
-    // Warstwa szablonu, do którego należy moduł; null, gdy modułu nie ma.
-    private async Task<FormTemplateScope?> ScopeOfModuleAsync(Guid moduleId)
+    // Blok systemowy (poza Photos) może być w szablonie tylko raz, w dowolnym module. selfId to pole, które właśnie edytujemy.
+    private async Task<Error?> CheckSingletonAsync(FormFieldRequest request, Guid templateId, Guid? selfId)
     {
-        var templateId = await _db.Set<FormModule>()
-            .Where(m => m.Id == moduleId)
-            .Select(m => (Guid?)m.TemplateId)
-            .FirstOrDefaultAsync();
-
-        if (templateId is null)
+        if (!request.Type.IsSingleton())
             return null;
 
-        return await _db.Set<FormTemplate>()
-            .Where(t => t.Id == templateId)
-            .Select(t => t.Scope)
-            .FirstAsync();
+        var moduleIds = _db.Set<FormModule>().Where(m => m.TemplateId == templateId).Select(m => m.Id);
+
+        var exists = await _db.Set<FormField>()
+            .AnyAsync(f => moduleIds.Contains(f.ModuleId) && f.Type == request.Type && f.Id != selfId);
+
+        return exists
+            ? Error.Conflict("system_field_exists", $"The {request.Type} block is already in this form.")
+            : null;
     }
 
-    // Słownik i norma muszą istnieć. Szablon globalny nie zna produktu, więc może wskazać normę tylko po nazwie.
+    // Słownik, norma i usterki muszą istnieć. Szablon globalny nie zna produktu, więc może wskazać normę tylko po nazwie.
     private async Task<Error?> CheckReferencesAsync(FormFieldRequest request, FormTemplateScope scope)
     {
         if (request.DictionaryId is not null)
@@ -118,7 +120,9 @@ public class FormFieldService : IFormFieldService
                 return Error.Validation("specification_not_found", "No specification with this name exists.");
         }
 
-        return null;
+        return await DefectTypeReference.CheckAsync(_db, request.DefectBelowId, scope)
+               ?? await DefectTypeReference.CheckAsync(_db, request.DefectAboveId, scope)
+               ?? await DefectTypeReference.CheckAsync(_db, request.DefectMismatchId, scope);
     }
 
     private static void Apply(FormField field, FormFieldRequest request)
@@ -132,15 +136,20 @@ public class FormFieldService : IFormFieldService
         field.MeasureBasis = request.MeasureBasis;
         field.Min = request.Min;
         field.Max = request.Max;
+        field.DefectBelowId = request.DefectBelowId;
+        field.DefectAboveId = request.DefectAboveId;
+        field.DefectMismatchId = request.DefectMismatchId;
         field.SpecificationId = request.SpecificationId;
         field.SpecName = string.IsNullOrWhiteSpace(request.SpecName) ? null : request.SpecName.Trim();
         field.DictionaryId = request.DictionaryId;
         field.AllowPhotos = request.AllowPhotos;
+        field.Key = string.IsNullOrWhiteSpace(request.Key) ? null : request.Key.Trim();
     }
 
     // internal, bo korzysta z niego też GetFormTemplate (całe drzewo szablonu)
     internal static FormFieldResponse ToResponse(FormField f) => new(
         f.Id, f.ModuleId, f.Type, f.Label, f.HelperText, f.Required, f.SortOrder, f.MeasurementCount,
-        f.MeasureBasis, f.Min, f.Max, f.SpecificationId, f.SpecName, f.DictionaryId, f.AllowPhotos,
+        f.MeasureBasis, f.Min, f.Max, f.DefectBelowId, f.DefectAboveId, f.DefectMismatchId,
+        f.SpecificationId, f.SpecName, f.DictionaryId, f.AllowPhotos, f.Key,
         f.IsActive, f.CreatedAt, f.UpdatedAt);
 }

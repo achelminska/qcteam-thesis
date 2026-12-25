@@ -7,21 +7,29 @@ namespace Tests.Unit;
 
 public class CreateFormFieldHandlerTests
 {
+    // Pole z samymi wartościami domyślnymi; każdy test podaje tylko to, co dla niego ważne.
+    private static FormFieldRequest Field(
+        FieldType type = FieldType.Text,
+        string label = "Field",
+        bool required = false,
+        int measurementCount = 1,
+        MeasureBasis? measureBasis = null,
+        decimal? min = null,
+        decimal? max = null,
+        Guid? defectBelowId = null,
+        Guid? defectAboveId = null,
+        Guid? defectMismatchId = null,
+        Guid? specificationId = null,
+        string? specName = null,
+        Guid? dictionaryId = null,
+        bool allowPhotos = false,
+        string? key = null) => new(
+            type, label, null, required, 0, measurementCount, measureBasis, min, max,
+            defectBelowId, defectAboveId, defectMismatchId, specificationId, specName, dictionaryId, allowPhotos, key);
+
     // poprawne pole Number; kolejne testy zmieniają w nim jedną rzecz
-    private static FormFieldRequest NumberField() => new(
-        Type: FieldType.Number,
-        Label: "Brix",
-        HelperText: null,
-        Required: true,
-        SortOrder: 0,
-        MeasurementCount: 3,
-        MeasureBasis: MeasureBasis.Piece,
-        Min: 8m,
-        Max: 14m,
-        SpecificationId: null,
-        SpecName: "Brix",
-        DictionaryId: null,
-        AllowPhotos: false);
+    private static FormFieldRequest NumberField() =>
+        Field(FieldType.Number, "Brix", required: true, measurementCount: 3, measureBasis: MeasureBasis.Piece, min: 8m, max: 14m, specName: "Brix");
 
     private static async Task<(Result<FormFieldResponse> Result, FakeFormFieldService Fake)> Run(FormFieldRequest request)
     {
@@ -30,8 +38,10 @@ public class CreateFormFieldHandlerTests
         return (result, fake);
     }
 
-    private static void AssertError(Result<FormFieldResponse> result, FakeFormFieldService fake, string code)
+    private static async Task AssertErrorAsync(FormFieldRequest request, string code)
     {
+        var (result, fake) = await Run(request);
+
         Assert.False(result.IsSuccess);
         Assert.Equal(code, result.Error!.Code);
         Assert.False(fake.CreateCalled);
@@ -47,11 +57,17 @@ public class CreateFormFieldHandlerTests
     }
 
     [Fact]
-    public async Task HandleAsync_ValidListField_ReturnsSuccess()
+    public async Task HandleAsync_NumberFieldWithThresholdDefects_ReturnsSuccess()
     {
-        var request = new FormFieldRequest(FieldType.List, "Colour", null, false, 1, 1, null, null, null, null, null, Guid.NewGuid(), true);
+        var (result, _) = await Run(NumberField() with { DefectBelowId = Guid.NewGuid(), DefectAboveId = Guid.NewGuid() });
 
-        var (result, _) = await Run(request);
+        Assert.True(result.IsSuccess);
+    }
+
+    [Fact]
+    public async Task HandleAsync_ListFieldWithMismatchDefect_ReturnsSuccess()
+    {
+        var (result, _) = await Run(Field(FieldType.List, dictionaryId: Guid.NewGuid(), defectMismatchId: Guid.NewGuid(), key: "colour"));
 
         Assert.True(result.IsSuccess);
     }
@@ -59,125 +75,106 @@ public class CreateFormFieldHandlerTests
     [Fact]
     public async Task HandleAsync_ValidScaleField_ReturnsSuccess()
     {
-        var request = new FormFieldRequest(FieldType.Scale, "Firmness", null, false, 2, 1, null, null, 5m, null, null, null, false);
-
-        var (result, _) = await Run(request);
+        var (result, _) = await Run(Field(FieldType.Scale, max: 5m));
 
         Assert.True(result.IsSuccess);
     }
 
-    [Fact]
-    public async Task HandleAsync_EmptyLabel_ReturnsLabelRequired()
+    [Theory]
+    [InlineData(FieldType.ProductInfo)]
+    [InlineData(FieldType.Escalate)]
+    [InlineData(FieldType.Supplier)]
+    [InlineData(FieldType.Variety)]
+    [InlineData(FieldType.DateCode)]
+    [InlineData(FieldType.SampleSize)]
+    [InlineData(FieldType.Pallet)]
+    [InlineData(FieldType.Photos)]
+    public async Task HandleAsync_SystemBlock_ReturnsSuccess(FieldType type)
     {
-        var (result, fake) = await Run(NumberField() with { Label = "  " });
+        var (result, fake) = await Run(Field(type));
 
-        AssertError(result, fake, "label_required");
+        Assert.True(result.IsSuccess);
+        Assert.True(fake.CreateCalled);
     }
 
     [Fact]
-    public async Task HandleAsync_MinGreaterThanMax_ReturnsLimitsInvalid()
-    {
-        var (result, fake) = await Run(NumberField() with { Min = 20m, Max = 10m });
+    public Task HandleAsync_SystemBlockWithPhotos_ReturnsError()
+        => AssertErrorAsync(Field(FieldType.Supplier, allowPhotos: true), "system_field_photos_not_allowed");
 
-        AssertError(result, fake, "limits_invalid");
-    }
+    [Fact]
+    public Task HandleAsync_RequiredProductInfo_ReturnsError()
+        => AssertErrorAsync(Field(FieldType.ProductInfo, required: true), "product_info_not_required");
+
+    [Fact]
+    public Task HandleAsync_SystemBlockWithLimits_ReturnsLimitsNotAllowed()
+        => AssertErrorAsync(Field(FieldType.SampleSize, min: 1m, max: 5m), "limits_not_allowed");
+
+    [Fact]
+    public Task HandleAsync_EmptyLabel_ReturnsLabelRequired()
+        => AssertErrorAsync(NumberField() with { Label = "  " }, "label_required");
+
+    [Fact]
+    public Task HandleAsync_TooLongKey_ReturnsKeyTooLong()
+        => AssertErrorAsync(NumberField() with { Key = new string('k', 101) }, "key_too_long");
+
+    [Fact]
+    public Task HandleAsync_MinGreaterThanMax_ReturnsLimitsInvalid()
+        => AssertErrorAsync(NumberField() with { Min = 20m, Max = 10m }, "limits_invalid");
 
     [Theory]
     [InlineData(0)]
     [InlineData(101)]
-    public async Task HandleAsync_MeasurementCountOutOfRange_ReturnsError(int count)
-    {
-        var (result, fake) = await Run(NumberField() with { MeasurementCount = count });
-
-        AssertError(result, fake, "measurement_count_invalid");
-    }
+    public Task HandleAsync_MeasurementCountOutOfRange_ReturnsError(int count)
+        => AssertErrorAsync(NumberField() with { MeasurementCount = count }, "measurement_count_invalid");
 
     [Fact]
-    public async Task HandleAsync_TextFieldWithManyMeasurements_ReturnsError()
-    {
-        var request = NumberField() with { Type = FieldType.Text, MeasureBasis = null, Min = null, Max = null, SpecName = null, MeasurementCount = 2 };
-
-        var (result, fake) = await Run(request);
-
-        AssertError(result, fake, "measurement_count_number_only");
-    }
+    public Task HandleAsync_TextFieldWithManyMeasurements_ReturnsError()
+        => AssertErrorAsync(Field(FieldType.Text, measurementCount: 2), "measurement_count_number_only");
 
     [Fact]
-    public async Task HandleAsync_MeasureBasisOnNonNumber_ReturnsError()
-    {
-        var request = new FormFieldRequest(FieldType.Date, "Packed on", null, false, 0, 1, MeasureBasis.Cu, null, null, null, null, null, false);
-
-        var (result, fake) = await Run(request);
-
-        AssertError(result, fake, "measure_basis_number_only");
-    }
+    public Task HandleAsync_MeasureBasisOnNonNumber_ReturnsError()
+        => AssertErrorAsync(Field(FieldType.Date, measureBasis: MeasureBasis.Cu), "measure_basis_number_only");
 
     [Fact]
-    public async Task HandleAsync_SpecificationByIdAndByName_ReturnsConflict()
-    {
-        var (result, fake) = await Run(NumberField() with { SpecificationId = Guid.NewGuid() });
-
-        AssertError(result, fake, "specification_conflict");
-    }
+    public Task HandleAsync_SpecificationByIdAndByName_ReturnsConflict()
+        => AssertErrorAsync(NumberField() with { SpecificationId = Guid.NewGuid() }, "specification_conflict");
 
     [Fact]
-    public async Task HandleAsync_SpecificationOnTextField_ReturnsError()
-    {
-        var request = new FormFieldRequest(FieldType.Text, "Note", null, false, 0, 1, null, null, null, null, "Brix", null, false);
-
-        var (result, fake) = await Run(request);
-
-        AssertError(result, fake, "specification_number_only");
-    }
+    public Task HandleAsync_SpecificationOnTextField_ReturnsError()
+        => AssertErrorAsync(Field(FieldType.Text, specName: "Brix"), "specification_number_only");
 
     [Fact]
-    public async Task HandleAsync_ListWithoutDictionary_ReturnsDictionaryRequired()
-    {
-        var request = new FormFieldRequest(FieldType.List, "Colour", null, false, 0, 1, null, null, null, null, null, null, false);
-
-        var (result, fake) = await Run(request);
-
-        AssertError(result, fake, "dictionary_required");
-    }
+    public Task HandleAsync_ListWithoutDictionary_ReturnsDictionaryRequired()
+        => AssertErrorAsync(Field(FieldType.List), "dictionary_required");
 
     [Fact]
-    public async Task HandleAsync_DictionaryOnNumberField_ReturnsDictionaryListOnly()
-    {
-        var (result, fake) = await Run(NumberField() with { DictionaryId = Guid.NewGuid() });
-
-        AssertError(result, fake, "dictionary_list_only");
-    }
+    public Task HandleAsync_DictionaryOnNumberField_ReturnsDictionaryListOnly()
+        => AssertErrorAsync(NumberField() with { DictionaryId = Guid.NewGuid() }, "dictionary_list_only");
 
     [Theory]
-    [InlineData(1, "scale_max_invalid")]
-    [InlineData(11, "scale_max_invalid")]
-    [InlineData(5.5, "scale_max_invalid")]
-    public async Task HandleAsync_ScaleMaxOutOfRange_ReturnsError(double max, string code)
-    {
-        var request = new FormFieldRequest(FieldType.Scale, "Firmness", null, false, 0, 1, null, null, (decimal)max, null, null, null, false);
-
-        var (result, fake) = await Run(request);
-
-        AssertError(result, fake, code);
-    }
+    [InlineData(1)]
+    [InlineData(11)]
+    [InlineData(5.5)]
+    public Task HandleAsync_ScaleMaxOutOfRange_ReturnsError(double max)
+        => AssertErrorAsync(Field(FieldType.Scale, max: (decimal)max), "scale_max_invalid");
 
     [Fact]
-    public async Task HandleAsync_ScaleWithMin_ReturnsScaleMinNotAllowed()
-    {
-        var request = new FormFieldRequest(FieldType.Scale, "Firmness", null, false, 0, 1, null, 1m, 5m, null, null, null, false);
-
-        var (result, fake) = await Run(request);
-
-        AssertError(result, fake, "scale_min_not_allowed");
-    }
+    public Task HandleAsync_ScaleWithMin_ReturnsScaleMinNotAllowed()
+        => AssertErrorAsync(Field(FieldType.Scale, min: 1m, max: 5m), "scale_min_not_allowed");
 
     [Fact]
-    public async Task HandleAsync_LimitsOnTextField_ReturnsLimitsNotAllowed()
-    {
-        var request = new FormFieldRequest(FieldType.Text, "Note", null, false, 0, 1, null, 1m, null, null, null, null, false);
+    public Task HandleAsync_LimitsOnTextField_ReturnsLimitsNotAllowed()
+        => AssertErrorAsync(Field(FieldType.Text, min: 1m), "limits_not_allowed");
 
-        var (result, fake) = await Run(request);
+    [Fact]
+    public Task HandleAsync_ThresholdDefectOnTextField_ReturnsError()
+        => AssertErrorAsync(Field(FieldType.Text, defectBelowId: Guid.NewGuid()), "defect_thresholds_number_only");
 
-        AssertError(result, fake, "limits_not_allowed");
-    }
+    [Fact]
+    public Task HandleAsync_ThresholdDefectOnListField_ReturnsError()
+        => AssertErrorAsync(Field(FieldType.List, dictionaryId: Guid.NewGuid(), defectAboveId: Guid.NewGuid()), "defect_thresholds_number_only");
+
+    [Fact]
+    public Task HandleAsync_MismatchDefectOnNumberField_ReturnsError()
+        => AssertErrorAsync(NumberField() with { DefectMismatchId = Guid.NewGuid() }, "defect_mismatch_list_only");
 }

@@ -1,5 +1,6 @@
 using QCteam.Modules.Forms.Domain;
 using QCteam.Modules.Forms.Features.FormFields;
+using QCteam.Modules.Forms.Features.FormModuleDefects;
 
 namespace QCteam.Modules.Forms.Features.FormTemplates;
 
@@ -21,7 +22,8 @@ public record FormTemplateModuleResponse(
     Guid Id,
     string Name,
     int SortOrder,
-    List<FormFieldResponse> Fields);
+    List<FormFieldResponse> Fields,
+    List<FormModuleDefectResponse> Defects);
 
 public record FormTemplateResponse(
     Guid Id,

@@ -41,6 +41,8 @@ public class AppDbContext : IdentityUserContext<User, Guid>, IAppDbContext
 
     public DbSet<FormField> FormFields => Set<FormField>();
 
+    public DbSet<FormModuleDefect> FormModuleDefects => Set<FormModuleDefect>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         base.OnModelCreating(modelBuilder);
@@ -240,19 +242,29 @@ public class AppDbContext : IdentityUserContext<User, Guid>, IAppDbContext
         {
             entity.ToTable("form_fields", "forms");
             // enumy zapisane jako tekst, pilnowane przez CHECK
-            entity.Property(f => f.Type).HasConversion<string>().HasMaxLength(10);
+            entity.Property(f => f.Type).HasConversion<string>().HasMaxLength(20);
             entity.Property(f => f.MeasureBasis).HasConversion<string>().HasMaxLength(10);
             entity.Property(f => f.Label).IsRequired().HasMaxLength(200);
             entity.Property(f => f.HelperText).HasMaxLength(500);
             entity.Property(f => f.SpecName).HasMaxLength(200);
+            entity.Property(f => f.Key).HasMaxLength(100);
             entity.Property(f => f.Min).HasPrecision(12, 3);
             entity.Property(f => f.Max).HasPrecision(12, 3);
             entity.HasOne<FormModule>().WithMany().HasForeignKey(f => f.ModuleId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<Dictionary>().WithMany().HasForeignKey(f => f.DictionaryId).OnDelete(DeleteBehavior.Restrict);
             entity.HasOne<Specification>().WithMany().HasForeignKey(f => f.SpecificationId).OnDelete(DeleteBehavior.Restrict);
+            // trzy usterki powiązane z polem; Restrict = baza nie pozwoli fizycznie usunąć usterki użytej w formularzu
+            entity.HasOne<DefectType>().WithMany().HasForeignKey(f => f.DefectBelowId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<DefectType>().WithMany().HasForeignKey(f => f.DefectAboveId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<DefectType>().WithMany().HasForeignKey(f => f.DefectMismatchId).OnDelete(DeleteBehavior.Restrict);
             entity.ToTable(t =>
             {
-                t.HasCheckConstraint("CK_form_fields_type", "\"Type\" IN ('Text', 'Number', 'List', 'Date', 'Scale')");
+                // progi usterek tylko dla Number, niezgodność z normą tylko dla List
+                t.HasCheckConstraint("CK_form_fields_defect_thresholds", "(\"DefectBelowId\" IS NULL AND \"DefectAboveId\" IS NULL) OR \"Type\" = 'Number'");
+                t.HasCheckConstraint("CK_form_fields_defect_mismatch", "\"DefectMismatchId\" IS NULL OR \"Type\" = 'List'");
+                t.HasCheckConstraint("CK_form_fields_type", "\"Type\" IN ('Text', 'Number', 'List', 'Date', 'Scale', 'ProductInfo', 'Escalate', 'Supplier', 'Variety', 'DateCode', 'SampleSize', 'Pallet', 'Photos')");
+                // blok systemowy nie ma zdjęć przy polu (od zdjęć jest blok Photos)
+                t.HasCheckConstraint("CK_form_fields_system_photos", "\"Type\" IN ('Text', 'Number', 'List', 'Date', 'Scale') OR \"AllowPhotos\" = FALSE");
                 t.HasCheckConstraint("CK_form_fields_measure_basis_values", "\"MeasureBasis\" IS NULL OR \"MeasureBasis\" IN ('Piece', 'Cu')");
                 // liczba pomiarów: 1-100, a więcej niż jeden pomiar ma tylko pole Number
                 t.HasCheckConstraint("CK_form_fields_measurement_count", "\"MeasurementCount\" BETWEEN 1 AND 100 AND (\"MeasurementCount\" = 1 OR \"Type\" = 'Number')");
@@ -262,13 +274,25 @@ public class AppDbContext : IdentityUserContext<User, Guid>, IAppDbContext
                 // norma: tylko pole Number i tylko jednym ze sposobów (id albo nazwa)
                 t.HasCheckConstraint("CK_form_fields_specification",
                     "(\"SpecificationId\" IS NULL AND \"SpecName\" IS NULL) OR (\"Type\" = 'Number' AND (\"SpecificationId\" IS NULL OR \"SpecName\" IS NULL))");
-                // granice: Number min <= max, Scale tylko Max (2-10), reszta bez granic
+                // granice: Number min <= max, Scale tylko Max (2-10), reszta (także bloki systemowe) bez granic
                 t.HasCheckConstraint("CK_form_fields_limits",
                     "(\"Type\" = 'Number' AND (\"Min\" IS NULL OR \"Max\" IS NULL OR \"Min\" <= \"Max\")) OR " +
                     "(\"Type\" = 'Scale' AND \"Min\" IS NULL AND \"Max\" BETWEEN 2 AND 10 AND \"Max\" = TRUNC(\"Max\")) OR " +
-                    "(\"Type\" IN ('Text', 'List', 'Date') AND \"Min\" IS NULL AND \"Max\" IS NULL)");
+                    "(\"Type\" NOT IN ('Number', 'Scale') AND \"Min\" IS NULL AND \"Max\" IS NULL)");
             });
             entity.HasQueryFilter(f => f.DeletedAt == null);
+        });
+
+        modelBuilder.Entity<FormModuleDefect>(entity =>
+        {
+            entity.ToTable("form_module_defects", "forms");
+            entity.HasOne<FormModule>().WithMany().HasForeignKey(g => g.ModuleId).OnDelete(DeleteBehavior.Restrict);
+            entity.HasOne<DefectType>().WithMany().HasForeignKey(g => g.DefectTypeId).OnDelete(DeleteBehavior.Restrict);
+            // ta sama usterka tylko raz w module (wśród nieusuniętych)
+            entity.HasIndex(g => new { g.ModuleId, g.DefectTypeId })
+                .IsUnique()
+                .HasFilter("\"DeletedAt\" IS NULL");
+            entity.HasQueryFilter(g => g.DeletedAt == null);
         });
 
         modelBuilder.Entity<User>(entity =>

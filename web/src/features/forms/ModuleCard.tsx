@@ -4,12 +4,26 @@ import { api } from '../../lib/api'
 import { formatLimits } from '../../lib/limits'
 import Button from '../../components/Button'
 import { useDictionaries } from '../dictionaries/queries'
+import { useDefectOptions } from './defects'
+import DefectGroupForm from './DefectGroupForm'
 import FieldForm from './FieldForm'
 import { formTemplatesKey } from './queries'
-import type { FormField, FormFieldRequest, FormModule, FormModuleRequest } from './types'
+import {
+  isSystemType,
+  systemTypeLabels,
+  type FieldType,
+  type FormField,
+  type FormFieldRequest,
+  type FormModule,
+  type FormModuleDefect,
+  type FormModuleDefectRequest,
+  type FormModuleRequest,
+} from './types'
 
 // Opis pola w jednej linijce: co kontroler zobaczy i jakie ma granice.
 function describe(field: FormField, dictionaryName: string | undefined): string {
+  if (isSystemType(field.type)) return 'System block'
+
   switch (field.type) {
     case 'Number': {
       const limits = formatLimits(field.min, field.max, '').trim()
@@ -31,15 +45,24 @@ function describe(field: FormField, dictionaryName: string | undefined): string 
   }
 }
 
+type Row =
+  | { kind: 'field'; id: string; sortOrder: number; field: FormField }
+  | { kind: 'defect'; id: string; sortOrder: number; group: FormModuleDefect }
+
 export default function ModuleCard({ module }: { module: FormModule }) {
   const queryClient = useQueryClient()
   const dictionaries = useDictionaries(false).data ?? []
+  const { labelOf } = useDefectOptions()
 
   const [renaming, setRenaming] = useState(false)
   const [name, setName] = useState(module.name)
   const [sortOrder, setSortOrder] = useState(String(module.sortOrder))
   // null = formularz pola zamknięty, 'new' = dodawanie, inaczej id edytowanego pola
   const [editingField, setEditingField] = useState<string | 'new' | null>(null)
+  // to samo dla grupy usterek: null = zamknięty, 'new' = dodawanie, inaczej id edytowanej grupy
+  const [editingDefect, setEditingDefect] = useState<string | 'new' | null>(null)
+  // rodzaj wstępnie wybrany w formularzu nowego pola po przełączeniu z formularza grupy usterek
+  const [newFieldType, setNewFieldType] = useState<FieldType | undefined>(undefined)
   const [confirmDelete, setConfirmDelete] = useState<string | 'module' | null>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -79,6 +102,24 @@ export default function ModuleCard({ module }: { module: FormModule }) {
     onError: (e) => setError(e.message),
   })
 
+  const saveDefect = useMutation({
+    mutationFn: (body: FormModuleDefectRequest) =>
+      editingDefect === 'new'
+        ? api(`/form-modules/${module.id}/defects`, { method: 'POST', body: JSON.stringify(body) })
+        : api(`/form-module-defects/${editingDefect}`, { method: 'PUT', body: JSON.stringify(body) }),
+    onSuccess: () => {
+      setEditingDefect(null)
+      return refresh()
+    },
+    onError: (e) => setError(e.message),
+  })
+
+  const deleteDefect = useMutation({
+    mutationFn: (groupId: string) => api(`/form-module-defects/${groupId}`, { method: 'DELETE' }),
+    onSuccess: refresh,
+    onError: (e) => setError(e.message),
+  })
+
   const submitModule = (event: FormEvent) => {
     event.preventDefault()
     setError(null)
@@ -86,6 +127,20 @@ export default function ModuleCard({ module }: { module: FormModule }) {
   }
 
   const editedField = module.fields.find((f) => f.id === editingField) ?? null
+  const editedDefect = module.defects.find((g) => g.id === editingDefect) ?? null
+
+  // Pola i grupy usterek w jednej tabeli, w kolejności z sortOrder.
+  const rows: Row[] = [
+    ...module.fields.map((field): Row => ({ kind: 'field', id: field.id, sortOrder: field.sortOrder, field })),
+    ...module.defects.map((group): Row => ({ kind: 'defect', id: group.id, sortOrder: group.sortOrder, group })),
+  ].sort((a, b) => a.sortOrder - b.sortOrder)
+
+  const open = (kind: 'field' | 'defect', id: string | 'new') => {
+    setError(null)
+    setNewFieldType(undefined)
+    setEditingField(kind === 'field' ? id : null)
+    setEditingDefect(kind === 'defect' ? id : null)
+  }
 
   return (
     <section className="space-y-3 rounded-2xl border border-line bg-surface p-5 shadow-lift">
@@ -160,31 +215,42 @@ export default function ModuleCard({ module }: { module: FormModule }) {
             </tr>
           </thead>
           <tbody>
-            {module.fields.map((f) => (
-              <tr key={f.id} className="border-b border-line last:border-0">
-                <td className="px-3 py-2 font-medium">
-                  {f.label}
-                  {f.required && <span className="text-bad"> *</span>}
-                </td>
-                <td className="px-3 py-2 text-muted">{f.type}</td>
-                <td className="px-3 py-2 text-muted">
-                  {describe(f, dictionaries.find((d) => d.id === f.dictionaryId)?.name)}
-                  {f.allowPhotos && ' · photos'}
-                </td>
+            {rows.map((row) => (
+              <tr key={row.id} className="border-b border-line last:border-0">
+                {row.kind === 'field' ? (
+                  <>
+                    <td className="px-3 py-2 font-medium">
+                      {row.field.label}
+                      {row.field.required && <span className="text-bad"> *</span>}
+                    </td>
+                    <td className="px-3 py-2 text-muted">
+                      {isSystemType(row.field.type)
+                        ? systemTypeLabels[row.field.type as keyof typeof systemTypeLabels]
+                        : row.field.type}
+                    </td>
+                    <td className="px-3 py-2 text-muted">
+                      {describe(row.field, dictionaries.find((d) => d.id === row.field.dictionaryId)?.name)}
+                      {row.field.allowPhotos && ' · photos'}
+                    </td>
+                  </>
+                ) : (
+                  <>
+                    <td className="px-3 py-2 font-medium">{labelOf(row.group.defectTypeId)}</td>
+                    <td className="px-3 py-2 text-muted">Defect group</td>
+                    <td className="px-3 py-2 text-muted">System block</td>
+                  </>
+                )}
                 <td className="space-x-3 px-3 py-2 text-right text-xs">
-                  <Button
-                    variant="link"
-                    type="button"
-                    onClick={() => {
-                      setError(null)
-                      setEditingField(f.id)
-                    }}
-                  >
+                  <Button variant="link" type="button" onClick={() => open(row.kind, row.id)}>
                     Edit
                   </Button>
-                  {confirmDelete === f.id ? (
+                  {confirmDelete === row.id ? (
                     <>
-                      <Button variant="danger" type="button" onClick={() => deleteField.mutate(f.id)}>
+                      <Button
+                        variant="danger"
+                        type="button"
+                        onClick={() => (row.kind === 'field' ? deleteField : deleteDefect).mutate(row.id)}
+                      >
                         Confirm delete
                       </Button>
                       <Button variant="link" type="button" onClick={() => setConfirmDelete(null)}>
@@ -192,14 +258,14 @@ export default function ModuleCard({ module }: { module: FormModule }) {
                       </Button>
                     </>
                   ) : (
-                    <Button variant="link" type="button" onClick={() => setConfirmDelete(f.id)}>
+                    <Button variant="link" type="button" onClick={() => setConfirmDelete(row.id)}>
                       Delete
                     </Button>
                   )}
                 </td>
               </tr>
             ))}
-            {module.fields.length === 0 && (
+            {rows.length === 0 && (
               <tr>
                 <td colSpan={4} className="px-3 py-4 text-center text-muted">
                   No fields yet.
@@ -210,21 +276,32 @@ export default function ModuleCard({ module }: { module: FormModule }) {
         </table>
       </div>
 
-      {editingField === null ? (
-        <Button
-          type="button"
-          onClick={() => {
-            setError(null)
-            setEditingField('new')
-          }}
-        >
+      {editingField === null && editingDefect === null ? (
+        <Button type="button" onClick={() => open('field', 'new')}>
           Add field
         </Button>
+      ) : editingDefect !== null ? (
+        <DefectGroupForm
+          key={editingDefect}
+          group={editedDefect}
+          saving={saveDefect.isPending}
+          onSave={(body) => {
+            setError(null)
+            saveDefect.mutate(body)
+          }}
+          onCancel={() => setEditingDefect(null)}
+          onPickField={(type) => {
+            open('field', 'new')
+            setNewFieldType(type)
+          }}
+        />
       ) : (
         // key resetuje formularz przy przejściu na inne pole, bo jego stan startuje z wartości początkowych
         <FieldForm
-          key={editingField}
+          key={`${editingField}-${newFieldType ?? ''}`}
           field={editedField}
+          initialType={newFieldType}
+          onPickDefectGroup={editingField === 'new' ? () => open('defect', 'new') : undefined}
           saving={saveField.isPending}
           onSave={(body) => {
             setError(null)
