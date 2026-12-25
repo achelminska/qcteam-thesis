@@ -1,4 +1,6 @@
 using Microsoft.Extensions.DependencyInjection;
+using QCteam.Modules.Forms.Features.EffectiveForms;
+using QCteam.Modules.Forms.Features.EffectiveForms.GetEffectiveForm;
 using QCteam.Modules.Forms.Features.FormFields;
 using QCteam.Modules.Forms.Features.FormFields.CreateFormField;
 using QCteam.Modules.Forms.Features.FormFields.DeleteFormField;
@@ -64,6 +66,10 @@ public static class FormsModule
         services.AddScoped<CreateFormFieldHandler>();
         services.AddScoped<UpdateFormFieldHandler>();
         services.AddScoped<DeleteFormFieldHandler>();
+
+        // EffectiveForms
+        services.AddScoped<IEffectiveFormService, EffectiveFormService>();
+        services.AddScoped<GetEffectiveFormHandler>();
 
         return services;
     }

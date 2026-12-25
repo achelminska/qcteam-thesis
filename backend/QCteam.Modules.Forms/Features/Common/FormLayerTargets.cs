@@ -12,22 +12,27 @@ internal static class FormLayerTargets
     // produktu) i jej kategoria nadrzędna. Warstwa globalna nie ma celu, więc zbiór jest pusty.
     public static async Task<HashSet<Guid>> AllowedCategoryIdsAsync(this IAppDbContext db, ModuleContext context)
     {
-        var categoryId = context.CategoryId;
+        var categoryId = context.ProductId is not null
+            ? await db.ProductCategoryIdAsync(context.ProductId.Value)
+            : context.CategoryId;
 
-        if (context.ProductId is not null)
-        {
-            categoryId = await db.Set<CatalogProduct>()
-                .Where(p => p.Id == context.ProductId)
-                .Select(p => (Guid?)p.CategoryId)
-                .FirstOrDefaultAsync();
-        }
+        return (await db.CategoryChainAsync(categoryId)).ToHashSet();
+    }
 
-        var ids = new HashSet<Guid>();
+    // Kategoria produktu; null, gdy produktu nie ma.
+    public static async Task<Guid?> ProductCategoryIdAsync(this IAppDbContext db, Guid productId) =>
+        await db.Set<CatalogProduct>()
+            .Where(p => p.Id == productId)
+            .Select(p => (Guid?)p.CategoryId)
+            .FirstOrDefaultAsync();
+
+    // Kategoria i jej kategoria nadrzędna, od góry: [nadrzędna, kategoria] albo samo [kategoria]. Puste, gdy kategorii nie podano.
+    public static async Task<List<Guid>> CategoryChainAsync(this IAppDbContext db, Guid? categoryId)
+    {
+        var chain = new List<Guid>();
 
         if (categoryId is null)
-            return ids;
-
-        ids.Add(categoryId.Value);
+            return chain;
 
         var parentId = await db.Set<CatalogCategory>()
             .Where(c => c.Id == categoryId)
@@ -35,9 +40,11 @@ internal static class FormLayerTargets
             .FirstOrDefaultAsync();
 
         if (parentId is not null)
-            ids.Add(parentId.Value);
+            chain.Add(parentId.Value);
 
-        return ids;
+        chain.Add(categoryId.Value);
+
+        return chain;
     }
 
     // Szablony warstw wyżej, z których składa się formularz: globalny, kategorii nadrzędnej i (dla produktu) kategorii
