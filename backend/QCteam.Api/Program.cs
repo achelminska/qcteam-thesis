@@ -1,6 +1,7 @@
 using QCteam.Infrastructure;
 using QCteam.Infrastructure.Storage;
 using QCteam.Modules.Catalog;
+using QCteam.Modules.Forms;
 using QCteam.Modules.Identity;
 using QCteam.Modules.Identity.Security;
 using Microsoft.IdentityModel.Tokens;
@@ -21,6 +22,7 @@ builder.Services.AddLocalFileStorage(
     ?? Path.Combine(builder.Environment.ContentRootPath, "uploads"));
 
 builder.Services.AddCatalogModule();
+builder.Services.AddFormsModule();
 builder.Services.AddIdentityModule(builder.Configuration);
 
 var jwt = builder.Configuration.GetSection("Jwt").Get<JwtOptions>() ?? new JwtOptions();
@@ -47,6 +49,7 @@ builder.Services.AddAuthorization();
 
 builder.Services.AddControllers()
     .AddApplicationPart(typeof(CatalogModule).Assembly)
+    .AddApplicationPart(typeof(FormsModule).Assembly)
     .AddApplicationPart(typeof(IdentityModule).Assembly);
 
 builder.Services.AddEndpointsApiExplorer();

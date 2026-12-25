@@ -1,6 +1,7 @@
 using QCteam.Modules.Catalog.Features;
 using QCteam.Modules.Catalog.Features.Suppliers.SetSupplierActive;
 using QCteam.SharedKernel;
+using QCteam.SharedKernel.Http;
 
 namespace Tests.Unit;
 

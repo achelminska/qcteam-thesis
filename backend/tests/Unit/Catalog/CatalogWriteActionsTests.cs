@@ -1,6 +1,7 @@
 using System.Reflection;
 using Microsoft.AspNetCore.Mvc.Routing;
 using QCteam.Modules.Catalog;
+using QCteam.Modules.Forms;
 using QCteam.SharedKernel.Http;
 
 namespace Tests.Unit;
@@ -11,7 +12,8 @@ namespace Tests.Unit;
 public class CatalogWriteActionsTests
 {
     private static IEnumerable<(string Name, MethodInfo Method)> WriteActions() =>
-        typeof(CatalogModule).Assembly.GetTypes()
+        new[] { typeof(CatalogModule).Assembly, typeof(FormsModule).Assembly }
+            .SelectMany(a => a.GetTypes())
             .Where(t => t.IsSubclassOf(typeof(ApiControllerBase)) && !t.IsAbstract)
             .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
                 .Where(m => m.GetCustomAttributes<HttpMethodAttribute>().Any())

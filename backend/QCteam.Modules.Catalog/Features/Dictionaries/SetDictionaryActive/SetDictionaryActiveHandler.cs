@@ -1,4 +1,5 @@
 using QCteam.SharedKernel;
+using QCteam.SharedKernel.Http;
 
 namespace QCteam.Modules.Catalog.Features.Dictionaries.SetDictionaryActive;
 

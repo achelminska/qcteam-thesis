@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using QCteam.Modules.Catalog.Domain;
+using QCteam.Modules.Forms.Domain;
 using QCteam.Modules.Identity.Domain;
 using QCteam.SharedKernel;
 
@@ -31,6 +32,8 @@ public class AppDbContext : IdentityUserContext<User, Guid>, IAppDbContext
     public DbSet<Specification> Specifications => Set<Specification>();
 
     public DbSet<TemporarySpecification> TemporarySpecifications => Set<TemporarySpecification>();
+
+    public DbSet<InspectionType> InspectionTypes => Set<InspectionType>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -168,6 +171,28 @@ public class AppDbContext : IdentityUserContext<User, Guid>, IAppDbContext
                 // koniec i jego powód idą w parze
                 t.HasCheckConstraint("CK_temporary_specifications_ended", "(\"EndedAt\" IS NULL) = (\"EndedHow\" IS NULL)");
                 t.HasCheckConstraint("CK_temporary_specifications_ended_how", "\"EndedHow\" IS NULL OR \"EndedHow\" IN ('Expired', 'Replaced', 'Cleared')");
+            });
+            entity.HasQueryFilter(t => t.DeletedAt == null);
+        });
+
+        modelBuilder.Entity<InspectionType>(entity =>
+        {
+            entity.ToTable("inspection_types", "forms");
+            entity.Property(t => t.Name).IsRequired().HasMaxLength(200);
+            // nazwa jest unikalna wśród nieusuniętych (także nieaktywnych)
+            entity.HasIndex(t => t.Name).IsUnique().HasFilter("\"DeletedAt\" IS NULL");
+            entity.Property(t => t.Description).HasMaxLength(1000);
+            entity.Property(t => t.Color).HasMaxLength(7);
+            // enum zapisany jako tekst (None, Optional, Required), pilnowany przez CHECK
+            entity.Property(t => t.ReasonMode).HasConversion<string>().HasMaxLength(10);
+            // lista powodów to jedna kolumna jsonb
+            entity.Property(t => t.Reasons).HasColumnType("jsonb");
+            entity.ToTable(t =>
+            {
+                t.HasCheckConstraint("CK_inspection_types_reason_mode", "\"ReasonMode\" IN ('None', 'Optional', 'Required')");
+                // powody są wtedy i tylko wtedy, gdy tryb powodów nie jest None
+                t.HasCheckConstraint("CK_inspection_types_reasons", "(\"ReasonMode\" = 'None') = (jsonb_array_length(\"Reasons\") = 0)");
+                t.HasCheckConstraint("CK_inspection_types_color", "\"Color\" IS NULL OR \"Color\" ~ '^#[0-9A-Fa-f]{6}$'");
             });
             entity.HasQueryFilter(t => t.DeletedAt == null);
         });

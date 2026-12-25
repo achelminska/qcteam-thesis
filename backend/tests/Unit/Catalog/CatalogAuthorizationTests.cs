@@ -2,16 +2,23 @@ using System.Reflection;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc.Routing;
 using QCteam.Modules.Catalog;
+using QCteam.Modules.Forms;
 using QCteam.SharedKernel.Http;
 
 namespace Tests.Unit;
 
-// Pilnuje zasady z docs: katalog zmienia tylko Head, a czytać może każdy zalogowany.
+// Pilnuje zasady z docs: katalog i formularze zmienia tylko Head, a czytać może każdy zalogowany.
 // Test działa na atrybutach, więc nie potrzebuje serwera ani bazy.
 public class CatalogAuthorizationTests
 {
+    private static readonly Assembly[] Modules =
+    [
+        typeof(CatalogModule).Assembly,
+        typeof(FormsModule).Assembly,
+    ];
+
     private static IEnumerable<(string Name, MethodInfo Method)> AllActions() =>
-        typeof(CatalogModule).Assembly.GetTypes()
+        Modules.SelectMany(a => a.GetTypes())
             .Where(t => t.IsSubclassOf(typeof(ApiControllerBase)) && !t.IsAbstract)
             .SelectMany(t => t.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
                 .Where(m => m.GetCustomAttributes<HttpMethodAttribute>().Any())
